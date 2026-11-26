@@ -17,6 +17,7 @@ class Tag(models.Model):
 class User(AbstractUser): 
     name = models.TextField(max_length=80)
     email = models.EmailField(unique=True)
+    birthdate = models.DateField()
     bio = models.TextField(max_length=300, blank=True)
     tags = models.ManyToManyField(Tag, blank=True, related_name="users")
     onboarding_progress = models.CharField(
