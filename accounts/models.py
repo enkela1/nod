@@ -14,9 +14,15 @@ class Gender(models.TextChoices):
     NON_BINARY = "non_binary", "Non-binary"
     PREFER_NOT_TO_SAY = "prefer_not_to_say", "Prefer not to say"
 
+class TagType(models.TextChoices):
+    CITY_CONTEXT = "city_context", "City context"
+    INTEREST = "interest", "Interest"
+    PERSONALITY_TRAIT = "personality_trait", "Personality trait"
+
+
 class Tag(models.Model): 
     name = models.CharField(max_length=40, unique=True)
-    type = models.CharField(max_length=20)
+    type = models.CharField(max_length=20, choices=TagType.choices)
 
 class User(AbstractUser): 
     name = models.TextField(max_length=80)

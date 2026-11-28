@@ -1,4 +1,5 @@
 from django import forms
+from django.contrib.auth import get_user_model
 from django.core.validators import MaxValueValidator
 from datetime import date
 from django.db import models
@@ -15,6 +16,7 @@ def eighteen_years_ago():
 
 this_year = date.today().year
 
+
 class SignUpForm(forms.Form): 
     name = forms.CharField(label="Name", max_length=80)
     username = forms.CharField(label="Username", max_length=150)
@@ -29,6 +31,21 @@ class SignUpForm(forms.Form):
         error_messages={'required': 'You must accept the terms to proceed.'}
     )
 
+    def clean_username(self):
+        username = self.cleaned_data["username"]
+        User = get_user_model()
+        username = User.normalize_username(username)
+        if User.objects.filter(username=username).exists():
+            raise forms.ValidationError("This username is already in use.")
+        return username
+
+    def clean_email(self):
+        User = get_user_model()
+        email = User.objects.normalize_email(self.cleaned_data["email"])
+        if User.objects.filter(email=email).exists():
+            raise forms.ValidationError("This email address is already in use.")
+        return email
+
 
 class Gender(models.TextChoices):
     WOMAN = "woman", "Woman"
@@ -42,4 +59,3 @@ class DetailsForm(forms.Form):
     phone_number = forms.CharField(label="Phone Number",max_length=32,validators=[RegexValidator(r"^[0-9]+$", "Enter a valid phone number.")])
     instagram = forms.CharField(label="Instagram",max_length=30, required=False)
     linkedin = forms.CharField(label="LinkedIn", max_length=255, required=False)
-    
