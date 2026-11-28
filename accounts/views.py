@@ -14,7 +14,8 @@ def signup(request):
             username=form.cleaned_data["username"],
             email=form.cleaned_data["email"],
             password=form.cleaned_data["password"],
-            name=form.cleaned_data["name"]    
+            name=form.cleaned_data["name"],
+            birthdate=form.cleaned_data["birthdate"],
             )
             return redirect("accounts:signup")
     else:  
