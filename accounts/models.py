@@ -26,3 +26,6 @@ class User(AbstractUser):
     gender = models.CharField(max_length=20, choices=Gender.choices, default=Gender.PREFER_NOT_TO_SAY)
     tags = models.ManyToManyField(Tag, blank=True, related_name="users")
     onboarding_progress = models.CharField(max_length=30, choices=ONBOARDING_PROGRESS, default="0")
+    phone_number = models.CharField(max_length=32, blank=True)
+    instagram = models.CharField(max_length=30, blank=True)
+    linkedin = models.CharField(max_length=255, blank=True)

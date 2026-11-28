@@ -1,6 +1,10 @@
 from django import forms
 from django.core.validators import MaxValueValidator
 from datetime import date
+from django.db import models
+from django.core.validators import RegexValidator
+
+
 
 def eighteen_years_ago():
     today = date.today()
@@ -26,6 +30,16 @@ class SignUpForm(forms.Form):
     )
 
 
+class Gender(models.TextChoices):
+    WOMAN = "woman", "Woman"
+    MAN = "man", "Man"
+    NON_BINARY = "non_binary", "Non-binary"
+    PREFER_NOT_TO_SAY = "prefer_not_to_say", "Prefer not to say"
+
+
 class DetailsForm(forms.Form): 
-    birth_date = forms.DateField(label="Date of Birth")
-    pass
+    gender = forms.ChoiceField(label="Gender", choices=Gender)
+    phone_number = forms.CharField(label="Phone Number",max_length=32,validators=[RegexValidator(r"^[0-9]+$", "Enter a valid phone number.")])
+    instagram = forms.CharField(label="Instagram",max_length=30, required=False)
+    linkedin = forms.CharField(label="LinkedIn", max_length=255, required=False)
+    
