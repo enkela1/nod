@@ -1,0 +1,14 @@
+<header>
+    <p>
+        Step 1 of 3
+    </p>
+
+    <h1>Your details</h1>
+    <p>Only your first name, age and neighbourhood are shown on your profile</p>
+</header>
+
+<form action="{% url 'accounts:onboarding_details' %}" method="post">
+    {% csrf_token %}
+    {{ form }}
+    <input type="submit" value="Continue">
+</form>

@@ -1,0 +1,20 @@
+<header>
+    <p>
+        Step 3 of 3
+    </p>
+
+    <h1>Two quick questions</h1>
+    <p>Answer in your own words. The more you share, the better your recommendations.</p>
+</header>
+
+<form action="{% url 'accounts:onboarding_questions' %}" method="post">
+    {% csrf_token %}
+    {% for field in form %}
+    <p>
+        {{ field.label_tag }}<br>
+        {{ field }}
+    </p>
+    {{ field.errors }}
+    {% endfor %}
+    <input type="submit" value="Finish">
+</form>

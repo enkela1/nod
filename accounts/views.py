@@ -1,22 +1,96 @@
 from django.shortcuts import render, redirect
-from .forms import SignUpForm
-from .models import User
-from django.contrib.auth import get_user_model
-
-
+from .forms import SignUpForm, DetailsForm, AboutForm, QuestionsForm
+from django.contrib.auth import get_user_model, login
+from django.contrib.auth.decorators import login_required
+from .models import ONBOARDING_COMPLETE
 
 def signup(request):
     User = get_user_model()
     if request.method == "POST":
         form = SignUpForm(request.POST)
         if form.is_valid():
-            User.objects.create_user(
-            username=form.cleaned_data["username"],
-            email=form.cleaned_data["email"],
-            password=form.cleaned_data["password"],
-            name=form.cleaned_data["name"]    
+            user = User.objects.create_user(
+                username=form.cleaned_data["username"],
+                email=form.cleaned_data["email"],
+                password=form.cleaned_data["password"],
+                name=form.cleaned_data["name"],
+                birthdate=form.cleaned_data["birthdate"],
+                onboarding_progress="1",
             )
-            return redirect("accounts:signup")
+            login(request, user)
+            return redirect("accounts:onboarding_details")
     else:  
         form = SignUpForm()       
     return render(request, "accounts/signup.html", {"form": form})
+
+
+
+
+@login_required(login_url="accounts:signup")
+def onboarding_details(request):
+    if request.method == "POST":
+        form = DetailsForm(request.POST)
+        if form.is_valid():
+            user = request.user
+            user.gender = form.cleaned_data["gender"]
+            user.phone_number = form.cleaned_data["phone_number"]
+            user.instagram = form.cleaned_data["instagram"]
+            user.linkedin = form.cleaned_data["linkedin"]
+            user.onboarding_progress = "2"
+            user.save(update_fields=[
+                "gender", "phone_number", "instagram", "linkedin",
+                "onboarding_progress",
+            ])
+            return redirect("accounts:onboarding_about")
+    else: 
+        form = DetailsForm()  
+    return render(request, "accounts/details.html", {"form": form})      
+
+
+@login_required(login_url="accounts:signup")
+def onboarding_about(request):
+    if request.method == "POST":
+        form = AboutForm(request.POST)
+        if form.is_valid():
+            user = request.user
+            city_context = form.cleaned_data["city_context"]
+            interest = form.cleaned_data["interest"]
+            personality_trait = form.cleaned_data["personality_trait"]
+            user.tags.add(*city_context, *interest, *personality_trait)
+            min_age_pref = form.cleaned_data["min_age_pref"]
+            max_age_pref = form.cleaned_data["max_age_pref"]
+            user.min_age_pref = min_age_pref
+            user.max_age_pref = max_age_pref
+            user.save(update_fields=[
+                             "min_age_pref", "max_age_pref"
+                        ])
+            return redirect("accounts:onboarding_questions")
+    else:
+        form = AboutForm()
+    return render(request, "accounts/about.html", {"form": form})
+
+
+@login_required(login_url="accounts:signup")
+def onboarding_questions(request):
+    user = request.user
+    if request.method == "POST":
+        form = QuestionsForm(request.POST)
+        if form.is_valid():
+            user.sunday_text = form.cleaned_data["sunday_text"]
+            user.looking_for_text = form.cleaned_data["looking_for_text"]
+            user.onboarding_progress = ONBOARDING_COMPLETE
+            user.save(update_fields=["sunday_text", "looking_for_text", "onboarding_progress"])
+            return redirect("accounts:onboarding_complete")
+    else:
+        form = QuestionsForm(initial={
+            "sunday_text": user.sunday_text,
+            "looking_for_text": user.looking_for_text,
+        })
+    return render(request, "accounts/questions.html", {"form": form})
+
+
+@login_required(login_url="accounts:signup")
+def onboarding_complete(request):
+    if request.user.onboarding_progress != ONBOARDING_COMPLETE:
+        return redirect("accounts:onboarding_questions")
+    return render(request, "accounts/onboarding_complete.html")
