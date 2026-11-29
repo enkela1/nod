@@ -4,7 +4,7 @@ from django.core.validators import MaxValueValidator
 from datetime import date
 from django.db import models
 from django.core.validators import RegexValidator
-
+from .models import Tag, TagType
 
 
 def eighteen_years_ago():
@@ -59,3 +59,33 @@ class DetailsForm(forms.Form):
     phone_number = forms.CharField(label="Phone Number",max_length=32,validators=[RegexValidator(r"^[0-9]+$", "Enter a valid phone number.")])
     instagram = forms.CharField(label="Instagram",max_length=30, required=False)
     linkedin = forms.CharField(label="LinkedIn", max_length=255, required=False)
+
+class TagMultipleChoiceField(forms.ModelMultipleChoiceField):
+    def label_from_instance(self, obj):
+        return obj.name
+
+
+class AboutForm(forms.Form):
+    city_context = TagMultipleChoiceField(
+        label="What brings you to Munich?",
+        queryset=Tag.objects.filter(type=TagType.CITY_CONTEXT),
+        widget=forms.CheckboxSelectMultiple,
+    )
+    interest = TagMultipleChoiceField(
+        label="Interests & hobbies",
+        queryset=Tag.objects.filter(type=TagType.INTEREST),
+        widget=forms.CheckboxSelectMultiple,
+    )
+    personality_trait = TagMultipleChoiceField(
+        label="Interests & hobbies",
+        queryset=Tag.objects.filter(type=TagType.PERSONALITY_TRAIT),
+        widget=forms.CheckboxSelectMultiple,
+    )
+    min_age_pref = forms.IntegerField(label="Minimum age", min_value=18, initial=22)
+    max_age_pref = forms.IntegerField(label="Maximum age", min_value=18, initial=30)
+
+
+    
+class QuestionsForm(forms.Form): 
+    sunday_text = forms.CharField(label="A Sunday for me looks like...", max_length=200, widget=forms.Textarea, required=False)
+    looking_for_text = forms.CharField(label="Right now I'm looking for...", max_length=200,widget=forms.Textarea, required=False)

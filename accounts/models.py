@@ -1,11 +1,15 @@
 from django.db import models
 from django.contrib.auth.models import AbstractUser
+from django.core.validators import MinValueValidator
+
+ONBOARDING_COMPLETE = "4"
 
 ONBOARDING_PROGRESS = [
     ("0", "sign up"), 
     ("1", "detail"), 
     ("2", "about"),
-    ("3", "quick questions")
+    ("3", "quick questions"),
+    (ONBOARDING_COMPLETE, "complete"),
 ]
 
 class Gender(models.TextChoices):
@@ -35,3 +39,7 @@ class User(AbstractUser):
     phone_number = models.CharField(max_length=32, blank=True)
     instagram = models.CharField(max_length=30, blank=True)
     linkedin = models.CharField(max_length=255, blank=True)
+    min_age_pref = models.IntegerField(default=22, validators=[MinValueValidator(18)])
+    max_age_pref = models.IntegerField(default=30, validators=[MinValueValidator(18)])
+    sunday_text = models.CharField(max_length=200, blank=True)
+    looking_for_text = models.CharField(max_length=200, blank=True)

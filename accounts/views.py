@@ -1,7 +1,8 @@
 from django.shortcuts import render, redirect
-from .forms import SignUpForm, DetailsForm
+from .forms import SignUpForm, DetailsForm, AboutForm, QuestionsForm
 from django.contrib.auth import get_user_model, login
 from django.contrib.auth.decorators import login_required
+from .models import ONBOARDING_COMPLETE
 
 def signup(request):
     User = get_user_model()
@@ -48,4 +49,48 @@ def onboarding_details(request):
 
 @login_required(login_url="accounts:signup")
 def onboarding_about(request):
-    return render(request, "accounts/about.html")
+    if request.method == "POST":
+        form = AboutForm(request.POST)
+        if form.is_valid():
+            user = request.user
+            city_context = form.cleaned_data["city_context"]
+            interest = form.cleaned_data["interest"]
+            personality_trait = form.cleaned_data["personality_trait"]
+            user.tags.add(*city_context, *interest, *personality_trait)
+            min_age_pref = form.cleaned_data["min_age_pref"]
+            max_age_pref = form.cleaned_data["max_age_pref"]
+            user.min_age_pref = min_age_pref
+            user.max_age_pref = max_age_pref
+            user.save(update_fields=[
+                             "min_age_pref", "max_age_pref"
+                        ])
+            return redirect("accounts:onboarding_questions")
+    else:
+        form = AboutForm()
+    return render(request, "accounts/about.html", {"form": form})
+
+
+@login_required(login_url="accounts:signup")
+def onboarding_questions(request):
+    user = request.user
+    if request.method == "POST":
+        form = QuestionsForm(request.POST)
+        if form.is_valid():
+            user.sunday_text = form.cleaned_data["sunday_text"]
+            user.looking_for_text = form.cleaned_data["looking_for_text"]
+            user.onboarding_progress = ONBOARDING_COMPLETE
+            user.save(update_fields=["sunday_text", "looking_for_text", "onboarding_progress"])
+            return redirect("accounts:onboarding_complete")
+    else:
+        form = QuestionsForm(initial={
+            "sunday_text": user.sunday_text,
+            "looking_for_text": user.looking_for_text,
+        })
+    return render(request, "accounts/questions.html", {"form": form})
+
+
+@login_required(login_url="accounts:signup")
+def onboarding_complete(request):
+    if request.user.onboarding_progress != ONBOARDING_COMPLETE:
+        return redirect("accounts:onboarding_questions")
+    return render(request, "accounts/onboarding_complete.html")
