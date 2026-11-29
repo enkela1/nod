@@ -1,0 +1,30 @@
+<h1>Groups</h1>
+
+<a href="{% url 'groups:create' %}">Create a group</a>
+
+{% if tags %}
+    <p>
+        Filter:
+        <a href="{% url 'groups:list' %}">All</a>
+        {% for tag in tags %}
+            {% if tag.name == selected_tag %}
+                <strong>{{ tag.name }}</strong>
+            {% else %}
+                <a href="?tag={{ tag.name|urlencode }}">{{ tag.name }}</a>
+            {% endif %}
+        {% endfor %}
+    </p>
+{% endif %}
+
+{% for group in groups %}
+    <div>
+        <h2><a href="{% url 'groups:detail' group.pk %}">{{ group.name }}</a></h2>
+        <p>{{ group.description }}</p>
+        {% if group.usual_location %}
+            <p>Usually meets at: {{ group.usual_location }}</p>
+        {% endif %}
+        <p>{% for tag in group.tags.all %}#{{ tag.name }} {% endfor %}</p>
+    </div>
+{% empty %}
+    <p>No groups yet.</p>
+{% endfor %}
