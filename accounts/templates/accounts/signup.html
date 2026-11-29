@@ -1,4 +1,12 @@
-<form action="/signup/" method="post">
+<header>
+
+
+    <h1>New in Munich? Let's find your people</h1>
+    <p>Sign up in 2 minutes and we’ll match you with people, groups and activities. Always free. Made by people who
+        moved too.</p>
+</header>
+
+<form action="{% url 'accounts:signup' %}" method="post">
     {% csrf_token %}
     {{ form }}
     <input type="submit" value="Sign Up">
