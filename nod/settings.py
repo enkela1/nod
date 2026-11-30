@@ -127,3 +127,6 @@ STATIC_URL = 'static/'
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# There is no login page for normal users yet, so @login_required sends people to the admin login for now.
+LOGIN_URL = "admin:login"

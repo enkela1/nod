@@ -28,6 +28,9 @@ class Tag(models.Model):
     name = models.CharField(max_length=40, unique=True)
     type = models.CharField(max_length=20, choices=TagType.choices)
 
+    def __str__(self):
+        return self.name
+
 class User(AbstractUser): 
     name = models.TextField(max_length=80)
     email = models.EmailField(unique=True)

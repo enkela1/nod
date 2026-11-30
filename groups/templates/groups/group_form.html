@@ -1,0 +1,9 @@
+<h1>Create a group</h1>
+
+<form action="{% url 'groups:create' %}" method="post">
+    {% csrf_token %}
+    {{ form }}
+    <input type="submit" value="Create group">
+</form>
+
+<a href="{% url 'groups:list' %}">Back to groups</a>

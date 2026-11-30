@@ -1,3 +1,14 @@
 from django.contrib import admin
+from .models import Group, GroupMember
 
-# Register your models here.
+
+class GroupMemberInline(admin.TabularInline):
+    model = GroupMember
+    extra = 0
+
+
+@admin.register(Group)
+class GroupAdmin(admin.ModelAdmin):
+    list_display = ["name", "created_by", "created_at"]
+    search_fields = ["name"]
+    inlines = [GroupMemberInline]

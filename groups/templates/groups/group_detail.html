@@ -1,0 +1,38 @@
+{% for message in messages %}
+    <p>{{ message }}</p>
+{% endfor %}
+
+<h1>{{ group.name }}</h1>
+
+<p>{{ group.description }}</p>
+
+{% if group.usual_location %}
+    <p>Usually meets at: {{ group.usual_location }}</p>
+{% endif %}
+
+<p>{% for tag in group.tags.all %}#{{ tag.name }} {% endfor %}</p>
+
+<h2>Members ({{ members|length }}{% if group.max_members %}/{{ group.max_members }}{% endif %})</h2>
+<ul>
+    {% for member in members %}
+        <li>
+            {{ member.user.name|default:member.user.username }}
+            {% if member.role == "admin" %}(admin){% endif %}
+        </li>
+    {% endfor %}
+</ul>
+
+{% if is_member %}
+    <p>You are a member of this group.</p>
+{% elif user.is_authenticated %}
+    <form action="{% url 'groups:join' group.pk %}" method="post">
+        {% csrf_token %}
+        <input type="submit" value="Join group">
+    </form>
+{% endif %}
+
+<h2>Upcoming activities</h2>
+{# TODO: loop over group.upcoming_activities with activities/_activity_card.html once the Activity model exists #}
+<p>No activities yet.</p>
+
+<a href="{% url 'groups:list' %}">Back to groups</a>
