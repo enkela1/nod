@@ -1,0 +1,6 @@
+<h1>My Chats</h1>
+{% for chat in chats %}
+<p><a href="{% url 'chat:chats_room' id=chat.id %}">{{ chat.group.name }}</a></p>
+{% empty %}
+<p>You don’t have any chats yet.</p>
+{% endfor %}
