@@ -1,0 +1,85 @@
+{% for message in messages %}
+    <p>{{ message }}</p>
+{% endfor %}
+
+<h1>{{ activity.title }}</h1>
+{% if activity.is_cancelled %}<p><strong>Cancelled</strong></p>{% endif %}
+
+<p>{{ activity.starts_at|date:"l j F, H:i" }} · {{ activity.area }}</p>
+<p>Hosted by {{ activity.host.name|default:activity.host.username }}
+    {% if activity.group %}
+        in <a href="{% url 'groups:detail' activity.group.pk %}">{{ activity.group.name }}</a>
+    {% endif %}
+</p>
+<p>{{ activity.description }}</p>
+<p>{% for tag in activity.tags.all %}#{{ tag.name }} {% endfor %}</p>
+
+<h2>Who's going</h2>
+<p>{{ activity.going_count }} of {{ activity.capacity }} spots taken · {{ activity.spots_left }} left</p>
+<ul>
+    <li>{{ activity.host.name|default:activity.host.username }} (Host)</li>
+    {% for p in going %}
+        <li>{{ p.user.name|default:p.user.username }}</li>
+    {% endfor %}
+</ul>
+
+{% if is_host %}
+    <h2>Requests</h2>
+    {% for r in requests %}
+        <div>
+            <p><strong>{{ r.user.name|default:r.user.username }}</strong>{% if r.note %}: “{{ r.note }}”{% endif %}</p>
+            <form action="{% url 'activities:respond' activity.pk r.pk %}" method="post" style="display:inline">
+                {% csrf_token %}
+                <button name="decision" value="accept">Accept</button>
+                <button name="decision" value="decline">Decline</button>
+            </form>
+        </div>
+    {% empty %}
+        <p>No requests right now.</p>
+    {% endfor %}
+
+    {% if not activity.is_cancelled %}
+        <form action="{% url 'activities:cancel' activity.pk %}" method="post">
+            {% csrf_token %}
+            <input type="submit" value="Cancel activity">
+        </form>
+    {% endif %}
+
+{% elif participation.status == "accepted" %}
+    <p>You're going. Say hi to confirm your spot.</p>
+    <form action="{% url 'activities:leave' activity.pk %}" method="post">
+        {% csrf_token %}
+        <input type="submit" value="Leave activity">
+    </form>
+
+{% elif participation.status == "requested" %}
+    <p>Waiting for {{ activity.host.name|default:activity.host.username }}.</p>
+    <form action="{% url 'activities:cancel_request' activity.pk %}" method="post">
+        {% csrf_token %}
+        <input type="submit" value="Cancel request">
+    </form>
+
+{% elif participation.status == "declined" %}
+    <p>The host can't take you this time.</p>
+
+{% elif blocked_reason %}
+    <p>{{ blocked_reason }}</p>
+    {% if activity.group and user.is_authenticated %}
+        <a href="{% url 'groups:detail' activity.group.pk %}">Go to the group</a>
+    {% endif %}
+
+{% elif activity.joins_straight_away %}
+    <form action="{% url 'activities:join' activity.pk %}" method="post">
+        {% csrf_token %}
+        <input type="submit" value="Join">
+    </form>
+
+{% else %}
+    <form action="{% url 'activities:ask_to_join' activity.pk %}" method="post">
+        {% csrf_token %}
+        {{ ask_form.as_p }}
+        <input type="submit" value="Ask to join">
+    </form>
+{% endif %}
+
+<a href="{% url 'activities:list' %}">Back to Discover</a>
