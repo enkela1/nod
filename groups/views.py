@@ -6,6 +6,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from accounts.models import Tag
+from chat.services import create_chat_for
 from .forms import GroupForm
 from .models import Group, GroupMember
 
@@ -43,7 +44,7 @@ def create(request):
                     status=GroupMember.Status.ACCEPTED,
                     joined_at=timezone.now()
                 )
-                # TODO: chat.services.create_chat_for(group=group) once the chat app has it
+                create_chat_for(group=group)
             return redirect("groups:detail", group_id=group.pk)
     else:
         form = GroupForm()
