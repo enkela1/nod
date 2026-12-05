@@ -1,16 +1,28 @@
 {% extends 'nod/tab.html' %}
+{% load static %}
 {% block title %}Discover · Nod{% endblock %}
+{# Figma: "Discover · People" (and "Discover · no results" for the empty filter case) #}
 {% block content %}
-{% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
-<h1>Discover</h1>
+{% for message in messages %}<p class="notice" role="status">{{ message }}</p>{% endfor %}
 {% include 'nod/discover_tabs.html' with active='people' %}
 {% if activities %}
-    <h2>Meet new people</h2>
-    {% for activity in activities %}{% include 'activities/_activity_card.html' %}{% endfor %}
+    <h2 class="section-title">Meet new people</h2>
+    <div class="card-list">
+        {% for activity in activities %}{% include 'activities/_activity_card.html' %}{% endfor %}
+    </div>
 {% elif selected_tag %}
-    <h2>Nothing matches your filters</h2>
-    <p>Try fewer interests.</p>
-    <a href="{% url 'activities:list' %}">Clear filters</a>
-{% else %}<p>No activities yet.</p>{% endif %}
-<p><a href="{% url 'activities:create' %}">New activity</a></p>
+    <div class="empty-state">
+        <img class="empty-state-smiley" src="{% static 'img/smiley.svg' %}" alt="" width="72" height="46">
+        <h2 class="empty-state-title">Nothing matches your filters</h2>
+        <p class="empty-state-text">Try fewer interests.</p>
+        <a class="btn btn--primary" href="{% url 'activities:list' %}">Clear filters</a>
+    </div>
+{% else %}
+    <div class="empty-state">
+        <img class="empty-state-smiley" src="{% static 'img/smiley.svg' %}" alt="" width="72" height="46">
+        <p class="empty-state-text">No activities yet.</p>
+    </div>
+{% endif %}
+{# Round "+" button floating above the tab bar — Figma "New activity" button. #}
+<a class="fab" href="{% url 'activities:create' %}"><img src="{% static 'img/plus.svg' %}" alt="" width="22" height="22"><span class="visually-hidden">New activity</span></a>
 {% endblock %}

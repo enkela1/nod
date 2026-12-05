@@ -1,29 +1,62 @@
 {% extends 'nod/base.html' %}
+{% load static %}
 {% block title %}{{ chat }} · Nod{% endblock %}
+{# Figma: "Chat · after saying hi" and "Group chat · Isar Morning Runners" #}
+{% block screen_class %}screen--chat{% endblock %}
 {% block content %}
-<a href="{% url 'chat:chat_list' %}">Back to chats</a>
-{% if chat.activity_id %}
-    <h1>{{ chat.activity.title }}</h1>
-    <p>{{ chat.activity.starts_at|date:'D j M, H:i' }} · {{ chat.activity.area }} · {{ chat.activity.going_count }} going</p>
-    <h2>The plan</h2><p>{{ chat.activity.description }}</p>
-{% else %}
-    <h1>{{ chat.group.name }}</h1>
-    <p>{{ chat.group.accepted_members.count }} members</p>
-    <h2>About the group</h2><p>{{ chat.group.description }}</p>
-{% endif %}
+{# Header: back arrow, avatar, title and details. #}
+<header class="chat-header">
+    <a class="back-link back-link--inline" href="{% url 'chat:chat_list' %}"><img src="{% static 'img/back.svg' %}" alt="" width="24" height="24"><span class="visually-hidden">Back to chats</span></a>
+    {% if chat.activity_id %}
+        <span class="avatar" aria-hidden="true">{{ chat.activity.title|first|upper }}</span>
+        <div>
+            <h1 class="chat-header-title">{{ chat.activity.title }}</h1>
+            <p class="chat-header-meta">{{ chat.activity.starts_at|date:'D j M, H:i' }} · {{ chat.activity.area }} · {{ chat.activity.going_count }} going</p>
+        </div>
+    {% else %}
+        <span class="avatar avatar--group" aria-hidden="true">{{ chat.group.name|first|upper }}</span>
+        <div>
+            <h1 class="chat-header-title">{{ chat.group.name }}</h1>
+            <p class="chat-header-meta">{{ chat.group.accepted_members.count }} members</p>
+        </div>
+    {% endif %}
+</header>
+
+{# Pinned box at the top — Figma "Pinned plan". #}
+<section class="pinned-plan">
+    {% if chat.activity_id %}
+        <h2 class="pinned-plan-label">The plan</h2><p class="pinned-plan-text">{{ chat.activity.description }}</p>
+    {% else %}
+        <h2 class="pinned-plan-label">About the group</h2><p class="pinned-plan-text">{{ chat.group.description }}</p>
+    {% endif %}
+</section>
+
+{# Messages: other people on the left in white bubbles, your own on the right in dark bubbles. #}
+<div class="messages">
 {% for message in messages %}
-<p>
-    {{ message.sender }} : {{message.body}}
-    <small>{{message.created_at}}</small>
-
-</p>
-
+    {% if message.sender_id == user.id %}
+    <div class="message message--me">
+        <p class="bubble">{{ message.body }}</p>
+        <small class="message-time">{{ message.created_at|date:'D j M, H:i' }}</small>
+    </div>
+    {% else %}
+    <div class="message">
+        <span class="avatar avatar--small" aria-hidden="true">{{ message.sender|default:'?'|stringformat:'s'|first|upper }}</span>
+        <div>
+            <p class="bubble"><span class="bubble-name">{{ message.sender }}</span>{{ message.body }}</p>
+            <small class="message-time">{{ message.created_at|date:'D j M, H:i' }}</small>
+        </div>
+    </div>
+    {% endif %}
 {% endfor %}
+</div>
 
-
-<form action="{% url 'chat:send_message' id=chat.id %}" method="post">
+{# Message box at the bottom — Figma "Composer". #}
+<form class="composer" action="{% url 'chat:send_message' id=chat.id %}" method="post">
     {% csrf_token %}
-    {{ form }}
-    <button>Send</button>
+    <label class="visually-hidden" for="{{ form.message.id_for_label }}">Message</label>
+    {{ form.message }}
+    <button class="composer-send"><img src="{% static 'img/send.svg' %}" alt="" width="20" height="20"><span class="visually-hidden">Send</span></button>
+    {{ form.message.errors }}
 </form>
 {% endblock %}

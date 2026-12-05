@@ -1,24 +1,30 @@
 {% extends 'nod/base.html' %}
 {% block title %}Your details · Nod{% endblock %}
+{# Figma: "Your details" (onboarding step 1) #}
 {% block content %}
-<header>
-    <p>
-        Step 1 of 3
-    </p>
+{# Progress header — Figma "Progress header/Polished": 3 bars, the finished steps are dark. #}
+<div class="progress">
+    <div class="progress-bars" aria-hidden="true"><span class="is-done"></span><span></span><span></span></div>
+    <p class="progress-label">Step 1 of 3</p>
+</div>
 
-    <h1>Your details</h1>
-    <p>Only your first name, age and neighbourhood are shown on your profile</p>
+<header class="intro">
+    <h1 class="intro-title">Your details</h1>
+    <p class="intro-text">Only your first name, age and neighbourhood are shown on your profile</p>
 </header>
 
-<form action="{% url 'accounts:onboarding_details' %}" method="post">
+<form class="form" action="{% url 'accounts:onboarding_details' %}" method="post">
     {% csrf_token %}
     {{ form.non_field_errors }}
-    <div>{{ form.gender.as_field_group }}</div>
-    <div>{{ form.phone_number.as_field_group }}</div>
-    <fieldset><legend>Optional</legend>
-        <div>{{ form.instagram.as_field_group }}</div>
-        <div>{{ form.linkedin.as_field_group }}</div>
+    {% include 'nod/_field.html' with field=form.gender %}
+    {% include 'nod/_field.html' with field=form.phone_number label='Phone number' %}
+    <fieldset class="form-group">
+        <legend class="form-group-title">Optional</legend>
+        {% include 'nod/_field.html' with field=form.instagram %}
+        {% include 'nod/_field.html' with field=form.linkedin %}
     </fieldset>
-    <input type="submit" value="Continue">
+    <div class="form-footer">
+        <button class="btn btn--primary btn--block">Continue</button>
+    </div>
 </form>
 {% endblock %}

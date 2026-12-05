@@ -1,21 +1,36 @@
 {% extends 'nod/tab.html' %}
+{% load static %}
 {% block title %}Plans · Nod{% endblock %}
+{# Figma: "Plans" and "Plans · empty" #}
 {% block content %}
-<h1>Plans</h1>
-{% if hosting or going %}<h2>Coming up</h2>{% endif %}
-{% for activity in hosting %}{% include 'activities/_activity_card.html' with status='Hosting' %}{% endfor %}
-{% for activity in going %}{% include 'activities/_activity_card.html' with status='Going ✓' %}{% endfor %}
-{% if waiting %}<h2>Waiting for an answer</h2>{% endif %}
-{% for p in waiting %}
-    {% include 'activities/_activity_card.html' with activity=p.activity %}
-    <form action="{% url 'activities:cancel_request' p.activity.pk %}" method="post">
-        {% csrf_token %}<button>Cancel</button>
-    </form>
-{% endfor %}
+<h1 class="page-title">Plans</h1>
+{% if hosting or going %}
+    <h2 class="section-label">Coming up</h2>
+    <div class="card-list">
+        {% for activity in hosting %}{% include 'activities/_activity_card.html' with status='Hosting' %}{% endfor %}
+        {% for activity in going %}{% include 'activities/_activity_card.html' with status='Going ✓' %}{% endfor %}
+    </div>
+{% endif %}
+{% if waiting %}
+    <h2 class="section-label">Waiting for an answer</h2>
+    <div class="card-list">
+    {% for p in waiting %}
+        <div class="waiting">
+            {% include 'activities/_activity_card.html' with activity=p.activity %}
+            <form class="waiting-cancel" action="{% url 'activities:cancel_request' p.activity.pk %}" method="post">
+                {% csrf_token %}<button class="link">Cancel</button>
+            </form>
+        </div>
+    {% endfor %}
+    </div>
+{% endif %}
 {% if not hosting and not going and not waiting %}
-    <h2>No plans yet</h2>
-    <p>Find something to do this week, or start your own activity.</p>
-    <a href="{% url 'activities:list' %}">Explore Discover</a>
-    <a href="{% url 'activities:create' %}">Create an activity</a>
+    <div class="empty-state">
+        <img class="empty-state-smiley" src="{% static 'img/smiley.svg' %}" alt="" width="72" height="46">
+        <h2 class="empty-state-title">No plans yet</h2>
+        <p class="empty-state-text">Find something to do this week, or start your own activity.</p>
+        <a class="btn btn--primary" href="{% url 'activities:list' %}">Explore Discover</a>
+        <a class="link" href="{% url 'activities:create' %}">Create an activity</a>
+    </div>
 {% endif %}
 {% endblock %}

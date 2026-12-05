@@ -1,24 +1,25 @@
 {% extends 'nod/base.html' %}
 {% block title %}Two quick questions · Nod{% endblock %}
+{# Figma: "Two quick questions" (onboarding step 3) #}
 {% block content %}
-<header>
-    <p>
-        Step 3 of 3
-    </p>
+<div class="progress">
+    <div class="progress-bars" aria-hidden="true"><span class="is-done"></span><span class="is-done"></span><span class="is-done"></span></div>
+    <p class="progress-label">Step 3 of 3</p>
+</div>
 
-    <h1>Two quick questions</h1>
-    <p>Answer in your own words. The more you share, the better your recommendations.</p>
+<header class="intro">
+    <h1 class="intro-title">Two quick questions</h1>
+    <p class="intro-text">Answer in your own words. The more you share, the better your recommendations.</p>
 </header>
 
-<form action="{% url 'accounts:onboarding_questions' %}" method="post">
+<form class="form" action="{% url 'accounts:onboarding_questions' %}" method="post">
     {% csrf_token %}
     {% for field in form %}
-    <p>
-        {{ field.label_tag }}<br>
-        {{ field }}<br><small>Up to 200 characters</small>
-    </p>
-    {{ field.errors }}
+        {# Figma "Text area/Polished": bold question as label, big rounded text box. #}
+        {% include 'nod/_field.html' with help='Up to 200 characters' extra_class='field--question' %}
     {% endfor %}
-    <input type="submit" value="Finish">
+    <div class="form-footer">
+        <button class="btn btn--primary btn--block">Finish</button>
+    </div>
 </form>
 {% endblock %}
