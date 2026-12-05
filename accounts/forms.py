@@ -2,9 +2,11 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.core.validators import MaxValueValidator
 from datetime import date
+from itertools import groupby
 from django.db import models
 from django.core.validators import RegexValidator
-from .models import Tag, TagType
+from django.forms.models import ModelChoiceIterator
+from .models import Tag, TagLimit, TagType
 
 
 def eighteen_years_ago():
@@ -66,29 +68,68 @@ class DetailsForm(forms.Form):
     instagram = forms.CharField(label="Instagram",max_length=30, required=False)
     linkedin = forms.CharField(label="LinkedIn", max_length=255, required=False)
 
+class TagChoiceIterator(ModelChoiceIterator):
+    def __iter__(self):
+        for category, tags in groupby(self.queryset, key=lambda tag: tag.category):
+            choices = [self.choice(tag) for tag in tags]
+            if category is None:
+                yield from choices
+            else:
+                yield (category.name, choices)
+
+
+class TagCheckboxSelectMultiple(forms.CheckboxSelectMultiple):
+    template_name = "accounts/widgets/tag_checkboxes.html"
+    max_choices = None
+
+    def get_context(self, name, value, attrs):
+        context = super().get_context(name, value, attrs)
+        context["widget"]["max_choices"] = self.max_choices
+        return context
+
+
 class TagMultipleChoiceField(forms.ModelMultipleChoiceField):
+    iterator = TagChoiceIterator
+    widget = TagCheckboxSelectMultiple
+
+    def __init__(self, tag_type, **kwargs):
+        self.tag_type = tag_type
+        self.max_choices = None
+        queryset = (
+            Tag.objects.filter(type=tag_type)
+            .select_related("category")
+            .order_by("category__position", "category__name", "position", "name")
+        )
+        super().__init__(queryset=queryset, **kwargs)
+
     def label_from_instance(self, obj):
         return obj.name
 
+    def clean(self, value):
+        tags = super().clean(value)
+        if self.max_choices is not None and len(tags) > self.max_choices:
+            raise forms.ValidationError(f"You can pick up to {self.max_choices}.", code="max_choices")
+        return tags
+
 
 class AboutForm(forms.Form):
-    city_context = TagMultipleChoiceField(
-        label="What brings you to Munich?",
-        queryset=Tag.objects.filter(type=TagType.CITY_CONTEXT),
-        widget=forms.CheckboxSelectMultiple,
-    )
-    interest = TagMultipleChoiceField(
-        label="Interests & hobbies",
-        queryset=Tag.objects.filter(type=TagType.INTEREST),
-        widget=forms.CheckboxSelectMultiple,
-    )
-    personality_trait = TagMultipleChoiceField(
-        label="Interests & hobbies",
-        queryset=Tag.objects.filter(type=TagType.PERSONALITY_TRAIT),
-        widget=forms.CheckboxSelectMultiple,
-    )
+    city_context = TagMultipleChoiceField(TagType.CITY_CONTEXT, label="What brings you to Munich?")
+    interest = TagMultipleChoiceField(TagType.INTEREST, label="Interests & hobbies")
+    personality_trait = TagMultipleChoiceField(TagType.PERSONALITY_TRAIT, label="What describes you best?")
     min_age_pref = forms.IntegerField(label="Minimum age", min_value=18, initial=22)
     max_age_pref = forms.IntegerField(label="Maximum age", min_value=18, initial=30)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        limits = dict(TagLimit.objects.values_list("type", "max_choices"))
+        for field in self.fields.values():
+            if isinstance(field, TagMultipleChoiceField):
+                field.max_choices = limits.get(field.tag_type)
+                field.widget.max_choices = field.max_choices
+                if field.max_choices is None:
+                    field.help_text = "Pick as many as you like."
+                else:
+                    field.help_text = f"Pick up to {field.max_choices}."
 
 
     

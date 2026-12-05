@@ -2,7 +2,7 @@ from django.shortcuts import render, redirect
 from .forms import SignUpForm, DetailsForm, AboutForm, QuestionsForm, LoginForm
 from django.contrib.auth import get_user_model, login, authenticate, logout
 from django.contrib.auth.decorators import login_not_required
-from .models import ONBOARDING_COMPLETE
+from .models import ONBOARDING_COMPLETE, TagType
 
 
 @login_not_required
@@ -75,14 +75,14 @@ def onboarding_details(request):
 
 
 def onboarding_about(request):
+    user = request.user
     if request.method == "POST":
         form = AboutForm(request.POST)
         if form.is_valid():
-            user = request.user
             city_context = form.cleaned_data["city_context"]
             interest = form.cleaned_data["interest"]
             personality_trait = form.cleaned_data["personality_trait"]
-            user.tags.add(*city_context, *interest, *personality_trait)
+            user.tags.set([*city_context, *interest, *personality_trait])
             min_age_pref = form.cleaned_data["min_age_pref"]
             max_age_pref = form.cleaned_data["max_age_pref"]
             user.min_age_pref = min_age_pref
@@ -92,7 +92,13 @@ def onboarding_about(request):
                         ])
             return redirect("accounts:onboarding_questions")
     else:
-        form = AboutForm()
+        form = AboutForm(initial={
+            "city_context": user.tags.filter(type=TagType.CITY_CONTEXT),
+            "interest": user.tags.filter(type=TagType.INTEREST),
+            "personality_trait": user.tags.filter(type=TagType.PERSONALITY_TRAIT),
+            "min_age_pref": user.min_age_pref,
+            "max_age_pref": user.max_age_pref,
+        })
     return render(request, "accounts/about.html", {"form": form})
 
 

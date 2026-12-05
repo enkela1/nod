@@ -4,7 +4,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from accounts.models import Tag, TagType, User
+from accounts.models import Tag, User
 from groups.models import Group, GroupMember
 from .models import Activity, ActivityParticipant
 
@@ -29,7 +29,7 @@ class ActivityTests(TestCase):
     # creating
 
     def test_create_sets_host(self):
-        running = Tag.objects.create(name="Running", type=TagType.INTEREST)
+        running = Tag.objects.get(name="Running")
         self.client.force_login(self.lena)
         response = self.client.post(reverse("activities:create"), {
             "title": "Coffee & German practice", "description": "Practise German over coffee",
@@ -50,8 +50,6 @@ class ActivityTests(TestCase):
         self.assertFalse(Activity.objects.filter(title="Too late").exists())
 
     def test_category_only_offers_interest_tags(self):
-        Tag.objects.create(name="Running", type=TagType.INTEREST)
-        Tag.objects.create(name="Working remotely", type=TagType.CITY_CONTEXT)
         self.client.force_login(self.lena)
         response = self.client.get(reverse("activities:create"))
         self.assertContains(response, "Running")
