@@ -9,4 +9,6 @@ urlpatterns = [
     path("onboarding/about/", views.onboarding_about, name="onboarding_about"),
     path("onboarding/questions/", views.onboarding_questions, name="onboarding_questions"),
     path("onboarding/complete/", views.onboarding_complete, name="onboarding_complete"),
+    path('login/', views.login_user, name="login"), 
+    path("logout/", views.logout_user, name="logout")
 ]

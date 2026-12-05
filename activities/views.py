@@ -1,5 +1,4 @@
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
@@ -29,7 +28,6 @@ def activity_list(request):
     })
 
 
-@login_required(login_url="accounts:signup")
 def create(request, group_id=None):
     group = None
     if group_id is not None:
@@ -78,7 +76,6 @@ def _set_participation(activity, user, status, note=""):
     )
 
 
-@login_required(login_url="accounts:signup")
 @require_POST
 def join(request, activity_id):
     """'Join': open activities and group activities for members. No request needed."""
@@ -96,7 +93,6 @@ def join(request, activity_id):
     return redirect("activities:detail", activity_id=activity_id)
 
 
-@login_required(login_url="accounts:signup")
 @require_POST
 def ask_to_join(request, activity_id):
     """'Ask to join': sends a request with an optional note; the host accepts or declines."""
@@ -119,7 +115,6 @@ def ask_to_join(request, activity_id):
     return redirect("activities:detail", activity_id=activity.pk)
 
 
-@login_required(login_url="accounts:signup")
 @require_POST
 def cancel_request(request, activity_id):
     ActivityParticipant.objects.filter(
@@ -129,7 +124,6 @@ def cancel_request(request, activity_id):
     return redirect("activities:detail", activity_id=activity_id)
 
 
-@login_required(login_url="accounts:signup")
 @require_POST
 def leave(request, activity_id):
     updated = ActivityParticipant.objects.filter(
@@ -140,7 +134,6 @@ def leave(request, activity_id):
     return redirect("activities:detail", activity_id=activity_id)
 
 
-@login_required(login_url="accounts:signup")
 @require_POST
 def respond(request, activity_id, participant_id):
     """Host accepts or declines a request."""
@@ -168,7 +161,6 @@ def respond(request, activity_id, participant_id):
     return redirect("activities:detail", activity_id=activity_id)
 
 
-@login_required(login_url="accounts:signup")
 @require_POST
 def cancel_activity(request, activity_id):
     activity = get_object_or_404(Activity, pk=activity_id)
@@ -180,7 +172,6 @@ def cancel_activity(request, activity_id):
     return redirect("activities:detail", activity_id=activity.pk)
 
 
-@login_required(login_url="accounts:signup")
 def plans(request):
     """Simple version of the Plans tab: hosting, going and waiting for an answer."""
     upcoming = Activity.upcoming().select_related("host", "group")

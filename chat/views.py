@@ -1,4 +1,3 @@
-from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
@@ -22,12 +21,10 @@ def _render_room(request, chat, form):
     })
 
 
-@login_required(login_url='accounts:signup')
 def room(request, id):
     return _render_room(request, _accessible_chat(request.user, id), SendMessageForm())
 
 
-@login_required(login_url='accounts:signup')
 @require_POST
 def send(request, id):
     chat = _accessible_chat(request.user, id)
@@ -38,6 +35,5 @@ def send(request, id):
     return _render_room(request, chat, form)
 
 
-@login_required
 def chat_list(request):
     return render(request, 'chat/list.html', {'chats': chats_for(request.user)})
