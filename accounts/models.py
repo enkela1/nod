@@ -1,5 +1,6 @@
 from django.db import models
 from django.contrib.auth.models import AbstractUser
+from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 
 ONBOARDING_COMPLETE = "4"
@@ -24,12 +25,43 @@ class TagType(models.TextChoices):
     PERSONALITY_TRAIT = "personality_trait", "Personality trait"
 
 
-class Tag(models.Model): 
+class TagCategory(models.Model):
     name = models.CharField(max_length=40, unique=True)
     type = models.CharField(max_length=20, choices=TagType.choices)
+    position = models.PositiveSmallIntegerField(default=0)  # lower numbers are shown first
+
+    class Meta:
+        ordering = ["position", "name"]
+        verbose_name_plural = "tag categories"
 
     def __str__(self):
         return self.name
+
+
+class TagLimit(models.Model):
+    type = models.CharField(max_length=20, choices=TagType.choices, unique=True)
+    max_choices = models.PositiveSmallIntegerField(null=True, blank=True)
+
+    def __str__(self):
+        limit = self.max_choices if self.max_choices is not None else "no limit"
+        return f"{self.get_type_display()}: {limit}"
+
+
+class Tag(models.Model):
+    name = models.CharField(max_length=40, unique=True)
+    type = models.CharField(max_length=20, choices=TagType.choices)
+    category = models.ForeignKey(TagCategory, null=True, blank=True, on_delete=models.SET_NULL, related_name="tags")
+    position = models.PositiveSmallIntegerField(default=0)  # order inside the type / category
+
+    class Meta:
+        ordering = ["position", "name"]
+
+    def __str__(self):
+        return self.name
+
+    def clean(self):
+        if self.category and self.category.type != self.type:
+            raise ValidationError({"category": "The category must have the same type as the tag."})
 
 class User(AbstractUser): 
     name = models.TextField(max_length=80)

@@ -1,0 +1,12 @@
+{% comment %}
+Tag chips with category headings — used by TagMultipleChoiceField (accounts/forms.py) on the "About you" screen.
+Based on Django's own checkbox template (django/forms/widgets/multiple_input.html), so tags without a category
+look exactly like before: <div><label><input> Running</label></div>.
+A category becomes its own <fieldset> with the category name as <legend> ("Sports", "Food & drinks" …),
+so screen readers read "Interests & hobbies, Sports, Running".
+Styles: "Tag categories" in static/css/nod.css.
+{% endcomment %}
+{% with id=widget.attrs.id %}<div{% if id %} id="{{ id }}"{% endif %}{% if widget.attrs.class %} class="{{ widget.attrs.class }}"{% endif %}{% if widget.max_choices is not None %} data-max-choices="{{ widget.max_choices }}"{% endif %}>{% for group, options, index in widget.optgroups %}{% if group %}
+  <fieldset class="tag-category"><legend class="tag-category-title">{{ group }}</legend><div class="tag-category-chips">{% endif %}{% for option in options %}<div>
+    {% include option.template_name with widget=option %}</div>{% endfor %}{% if group %}</div></fieldset>{% endif %}{% endfor %}
+</div>{% endwith %}

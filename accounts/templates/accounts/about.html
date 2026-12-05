@@ -1,4 +1,5 @@
 {% extends 'nod/base.html' %}
+{% load static %}
 {% block title %}About you · Nod{% endblock %}
 {# Figma: "About you" (onboarding step 2) #}
 {% block content %}
@@ -9,16 +10,17 @@
 
 <header class="intro">
     <h1 class="intro-title">About you</h1>
-    <p class="intro-text">Pick up to 5 in each section. This helps us recommend people who fit you. </p>
+    <p class="intro-text">This helps us recommend people who fit you.</p>
 </header>
 
 <form class="form" action="{% url 'accounts:onboarding_about' %}" method="post">
     {% csrf_token %}
     {{ form.non_field_errors }}
     {# The three tag questions are drawn as chips. "field--question" makes the question bold like in Figma. #}
+    {# The tags, their categories and "Pick up to …" all come from the database (see accounts/forms.py). #}
     {% include 'nod/_field.html' with field=form.city_context extra_class='field--question' %}
     {% include 'nod/_field.html' with field=form.interest extra_class='field--question' %}
-    {% include 'nod/_field.html' with field=form.personality_trait label='What describes you best?' extra_class='field--question' %}
+    {% include 'nod/_field.html' with field=form.personality_trait extra_class='field--question' %}
     {# Age range: in Figma this is a slider; the MVP has two number fields, shown side by side. #}
     <fieldset class="form-group">
         <legend class="form-group-title form-group-title--question">Age range of people you’d like to meet</legend>
@@ -31,4 +33,8 @@
         <button class="btn btn--primary btn--block">Next</button>
     </div>
 </form>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/tag-limit.js' %}" defer></script>
 {% endblock %}

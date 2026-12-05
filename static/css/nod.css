@@ -519,9 +519,48 @@ legend.field-label {
     font-weight: 600;
 }
 
+.field--choices > .field-help {
+    margin: -4px 0 6px;
+}
+
+.field--choices label:has(input:disabled) {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
 .field--choices label:has(input:focus-visible) {
     outline: 2px solid var(--color-aqua-dark);
     outline-offset: 2px;
+}
+
+/* ---- Tag categories — About you, "Interests & hobbies" --------------
+   accounts/widgets/tag_checkboxes.html puts the chips of one category in
+   <fieldset class="tag-category"> with a small heading ("Sports", "Culture" …).
+   Figma shows one long list; the headings use the same look as .field-label. */
+.field--choices > div:has(> .tag-category) {
+    row-gap: 18px;
+}
+
+.tag-category {
+    flex-basis: 100%;   /* every category starts on its own line */
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.tag-category-title {
+    margin-bottom: 8px;
+    padding: 0;
+    color: var(--color-text-secondary);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.tag-category-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
 /* ---- Checkbox — Figma "Terms" checkbox (square, dark when ticked) --- */
@@ -820,6 +859,7 @@ legend.field-label {
 .field--date .field-help,
 .field--date .errorlist {
     flex-basis: 100%;
+    order: 1;
 }
 
 /* --- Progress header (accounts/details.html, about.html, questions.html) ---
