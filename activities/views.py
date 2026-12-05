@@ -15,12 +15,14 @@ Status = ActivityParticipant.Status
 
 def activity_list(request):
     activities = Activity.upcoming().select_related("host", "group").prefetch_related("tags")
+    activities = activities.exclude(host=request.user)
+    tags = Tag.objects.filter(activities__in=activities).distinct().order_by("name")
+
     selected_tag = request.GET.get("tag")
     if selected_tag:
         activities = activities.filter(tags__name=selected_tag)
 
     # TODO: ranking app orders these by match; for now soonest first
-    tags = Tag.objects.filter(activities__isnull=False).distinct().order_by("name")
     return render(request, "activities/activity_list.html", {
         "activities": activities,
         "tags": tags,
