@@ -1,46 +1,56 @@
 {% extends 'nod/base.html' %}
+{% load static %}
 {% block title %}{{ group.name }} · Nod{% endblock %}
+{# Figma: "Group page", "Group page · member" and "Group page · admin" #}
 {% block content %}
-<a href="{% url 'groups:list' %}">Back to groups</a>
+<a class="back-link" href="{% url 'groups:list' %}"><img src="{% static 'img/back.svg' %}" alt="" width="24" height="24"><span class="visually-hidden">Back to groups</span></a>
 {% for message in messages %}
-    <p>{{ message }}</p>
+    <p class="notice" role="status">{{ message }}</p>
 {% endfor %}
 
-<p>{{ group.tags.all|join:' · ' }}</p>
-<h1>{{ group.name }}</h1>
+<header class="detail-header">
+    {% if group.tags.all %}<p class="card-category">{{ group.tags.all|join:' · ' }}</p>{% endif %}
+    <h1 class="detail-title">{{ group.name }}</h1>
+    <p class="detail-meta">{{ members|length }}{% if group.max_members %} of {{ group.max_members }}{% endif %} members{% if group.usual_location %} · Usually meets at: {{ group.usual_location }}{% endif %}</p>
+    {% if is_member %}<p><span class="tag tag--aqua">{% if user == group.created_by %}You’re the admin{% else %}You’re a member{% endif %}</span></p>{% endif %}
+</header>
 
-{% if group.usual_location %}
-    <p>Usually meets at: {{ group.usual_location }}</p>
-{% endif %}
+<section class="plan-card">
+    <h2 class="plan-card-label">About the group</h2>
+    <p class="plan-card-text">{{ group.description }}</p>
+</section>
 
-{% if is_member %}<p>{% if user == group.created_by %}You’re the admin{% else %}You’re a member{% endif %}</p>{% endif %}
-<h2>About the group</h2>
-<p>{{ group.description }}</p>
-<h2>Upcoming activities</h2>
+<h2 class="section-label">Upcoming activities</h2>
+<div class="card-list">
 {% for activity in group.activities.all %}
     {% if not activity.is_past and not activity.is_cancelled %}
         {% include 'activities/_activity_card.html' %}
     {% endif %}
-{% empty %}<p>No activities yet.</p>{% endfor %}
-{% if user == group.created_by and is_member %}<a href="{% url 'activities:create_for_group' group.pk %}">New activity</a>{% endif %}
+{% empty %}<p class="muted">No activities yet.</p>{% endfor %}
+</div>
+{% if user == group.created_by and is_member %}<a class="btn btn--outline btn--block" href="{% url 'activities:create_for_group' group.pk %}">New activity</a>{% endif %}
 
-<h2>Members ({{ members|length }}{% if group.max_members %}/{{ group.max_members }}{% endif %})</h2>
-<ul>
+<h2 class="section-label">Members ({{ members|length }}{% if group.max_members %}/{{ group.max_members }}{% endif %})</h2>
+<ul class="people-list">
     {% for member in members %}
+        {% with person=member.user.name|default:member.user.username %}
         <li>
-            {{ member.user.name|default:member.user.username }}
-            {% if member.role == "admin" %}(admin){% endif %}
+            <span class="avatar avatar--small" aria-hidden="true">{{ person|first|upper }}</span>
+            {{ person }}
+            {% if member.role == "admin" %}<span class="muted">(admin)</span>{% endif %}
         </li>
+        {% endwith %}
     {% endfor %}
 </ul>
 
+<div class="detail-actions">
 {% if is_member %}
-    {% if group.chat %}<a href="{% url 'chat:chats_room' group.chat.pk %}">Open group chat</a>{% endif %}
+    {% if group.chat %}<a class="btn btn--primary btn--block" href="{% url 'chat:chats_room' group.chat.pk %}">Open group chat</a>{% endif %}
 {% elif user.is_authenticated %}
     <form action="{% url 'groups:join' group.pk %}" method="post">
         {% csrf_token %}
-        <input type="submit" value="Join group">
+        <button class="btn btn--primary btn--block">Join group</button>
     </form>
 {% endif %}
-
+</div>
 {% endblock %}

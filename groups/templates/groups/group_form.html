@@ -1,20 +1,25 @@
 {% extends 'nod/base.html' %}
+{% load static %}
 {% block title %}New group · Nod{% endblock %}
+{# Figma: "New group" #}
 {% block content %}
-<h1>New group</h1>
-<p>A place for people who want to do something regularly.</p>
+<a class="back-link" href="{% url 'groups:list' %}"><img src="{% static 'img/back.svg' %}" alt="" width="24" height="24"><span class="visually-hidden">Back to groups</span></a>
 
-<form action="{% url 'groups:create' %}" method="post">
+<header class="intro">
+    <h1 class="intro-title">New group</h1>
+    <p class="intro-text">A place for people who want to do something regularly.</p>
+</header>
+
+<form class="form" action="{% url 'groups:create' %}" method="post">
     {% csrf_token %}
     {{ form.non_field_errors }}
-    <div>{{ form.name.as_field_group }}</div>
-    <fieldset><legend>Category</legend>{{ form.tags.errors }}{{ form.tags }}</fieldset>
-    <div><label for="{{ form.description.id_for_label }}">About the group</label>{{ form.description.errors }}{{ form.description }}
-        <p id="{{ form.description.auto_id }}_helptext">Add when and where you usually meet.</p></div>
-    <div><label for="{{ form.usual_location.id_for_label }}">Usual area</label>{{ form.usual_location.errors }}{{ form.usual_location }}</div>
-    <div>{{ form.max_members.as_field_group }}</div>
-    <input type="submit" value="Create group">
+    {% include 'nod/_field.html' with field=form.name %}
+    {% include 'nod/_field.html' with field=form.tags label='Category' %}
+    {% include 'nod/_field.html' with field=form.description label='About the group' help='Add when and where you usually meet.' extra_class='field--question' %}
+    {% include 'nod/_field.html' with field=form.usual_location label='Usual area' %}
+    {% include 'nod/_field.html' with field=form.max_members %}
+    <div class="form-footer">
+        <button class="btn btn--primary btn--block">Create group</button>
+    </div>
 </form>
-
-<a href="{% url 'groups:list' %}">Back to groups</a>
 {% endblock %}

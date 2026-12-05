@@ -1,12 +1,21 @@
-<!doctype html>
+{% load static %}<!doctype html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Nod{% endblock %}</title>
+    {# Fonts from the Figma design: Lora for headings, DM Sans for everything else. #}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..700&family=Lora:wght@400;600&display=swap">
+    {# One shared stylesheet for every screen. #}
+    <link rel="stylesheet" href="{% static 'css/nod.css' %}">
 </head>
 <body>
-    <main>{% block content %}{% endblock %}</main>
-    {% block navigation %}{% endblock %}
+    {# .app is the phone-width column (390px like the Figma frames), centred on bigger screens. #}
+    <div class="app">
+        <main class="screen {% block screen_class %}{% endblock %}">{% block content %}{% endblock %}</main>
+        {% block navigation %}{% endblock %}
+    </div>
 </body>
 </html>

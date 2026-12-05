@@ -1,25 +1,34 @@
 {% extends 'nod/base.html' %}
 {% block title %}About you · Nod{% endblock %}
+{# Figma: "About you" (onboarding step 2) #}
 {% block content %}
-<header>
-    <p>
-        Step 2 of 3
-    </p>
+<div class="progress">
+    <div class="progress-bars" aria-hidden="true"><span class="is-done"></span><span class="is-done"></span><span></span></div>
+    <p class="progress-label">Step 2 of 3</p>
+</div>
 
-    <h1>About you</h1>
-    <p>Pick up to 5 in each section. This helps us recommend people who fit you. </p>
+<header class="intro">
+    <h1 class="intro-title">About you</h1>
+    <p class="intro-text">Pick up to 5 in each section. This helps us recommend people who fit you. </p>
 </header>
 
-<form action="{% url 'accounts:onboarding_about' %}" method="post">
+<form class="form" action="{% url 'accounts:onboarding_about' %}" method="post">
     {% csrf_token %}
     {{ form.non_field_errors }}
-    {% for field in form %}
-        {% if field.use_fieldset %}
-            <fieldset><legend>{% if field.name == 'personality_trait' %}What describes you best?{% else %}{{ field.label }}{% endif %}</legend>
-                {{ field.errors }}{{ field }}
-            </fieldset>
-        {% else %}<div>{{ field.as_field_group }}</div>{% endif %}
-    {% endfor %}
-    <input type="submit" value="Next">
+    {# The three tag questions are drawn as chips. "field--question" makes the question bold like in Figma. #}
+    {% include 'nod/_field.html' with field=form.city_context extra_class='field--question' %}
+    {% include 'nod/_field.html' with field=form.interest extra_class='field--question' %}
+    {% include 'nod/_field.html' with field=form.personality_trait label='What describes you best?' extra_class='field--question' %}
+    {# Age range: in Figma this is a slider; the MVP has two number fields, shown side by side. #}
+    <fieldset class="form-group">
+        <legend class="form-group-title form-group-title--question">Age range of people you’d like to meet</legend>
+        <div class="field-row">
+            {% include 'nod/_field.html' with field=form.min_age_pref %}
+            {% include 'nod/_field.html' with field=form.max_age_pref %}
+        </div>
+    </fieldset>
+    <div class="form-footer">
+        <button class="btn btn--primary btn--block">Next</button>
+    </div>
 </form>
 {% endblock %}

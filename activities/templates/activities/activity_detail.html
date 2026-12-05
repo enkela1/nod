@@ -1,100 +1,132 @@
 {% extends 'nod/base.html' %}
+{% load static %}
 {% block title %}{{ activity.title }} · Nod{% endblock %}
+{# Figma: "Activity details", "Your activity · host", "Requests (inbox)", "Ask to join · note", "Request sent", "Joined · You’re in", "Leave activity", "Cancel activity" — the MVP shows them all on this one page. #}
 {% block content %}
-<a href="{% url 'activities:list' %}">Back to Discover</a>
+<a class="back-link" href="{% url 'activities:list' %}"><img src="{% static 'img/back.svg' %}" alt="" width="24" height="24"><span class="visually-hidden">Back to Discover</span></a>
 {% for message in messages %}
-    <p>{{ message }}</p>
+    <p class="notice" role="status">{{ message }}</p>
 {% endfor %}
 
-<p>{{ activity.tags.all|join:' · ' }}</p>
-<h1>{{ activity.title }}</h1>
-{% if activity.is_cancelled %}<p><strong>Cancelled</strong></p>{% endif %}
+<header class="detail-header">
+    {% if activity.tags.all %}<p class="card-category">{{ activity.tags.all|join:' · ' }}</p>{% endif %}
+    <h1 class="detail-title">{{ activity.title }}</h1>
+    <p class="detail-meta">{{ activity.starts_at|date:"D j M, H:i" }} · {{ activity.area }} · {{ activity.spots_left }} of {{ activity.capacity }} spots left</p>
+    {% if activity.is_cancelled %}<p><span class="tag tag--danger">Cancelled</span></p>{% endif %}
+    {% if is_host %}<p><span class="tag tag--aqua">You’re hosting · {{ activity.get_join_mode_display }}</span></p>{% endif %}
+</header>
 
-<p>{{ activity.starts_at|date:"D j M, H:i" }} · {{ activity.area }} · {{ activity.spots_left }} of {{ activity.capacity }} spots left</p>
-{% if is_host %}<p>You’re hosting · {{ activity.get_join_mode_display }}</p>{% endif %}
-<h2>The plan</h2>
-<p>{{ activity.description }}</p>
-<h2>Host</h2>
-<p>Hosted by {{ activity.host.name|default:activity.host.username }}
-    {% if activity.group %}
-        in <a href="{% url 'groups:detail' activity.group.pk %}">{{ activity.group.name }}</a>
-    {% endif %}
-</p>
+{# "The plan" box — big serif text on a beige card. #}
+<section class="plan-card">
+    <h2 class="plan-card-label">The plan</h2>
+    <p class="plan-card-text">{{ activity.description }}</p>
+</section>
 
-<h2>Who's going</h2>
-<p>{{ activity.going_count }} of {{ activity.capacity }} spots taken · {{ activity.spots_left }} left</p>
-<ul>
-    <li>{{ activity.host.name|default:activity.host.username }} (Host)</li>
+<h2 class="section-label">Host</h2>
+{% with host_name=activity.host.name|default:activity.host.username %}
+<div class="person-row">
+    <span class="avatar" aria-hidden="true">{{ host_name|first|upper }}</span>
+    <p>
+        <strong class="person-row-name">{{ host_name }}</strong>
+        {% if activity.group %}<span class="person-row-info">in <a class="link" href="{% url 'groups:detail' activity.group.pk %}">{{ activity.group.name }}</a></span>{% endif %}
+    </p>
+</div>
+{% endwith %}
+
+<h2 class="section-label">Who's going</h2>
+<p class="muted">{{ activity.going_count }} of {{ activity.capacity }} spots taken · {{ activity.spots_left }} left</p>
+<ul class="people-list">
+    {% with host_name=activity.host.name|default:activity.host.username %}
+    <li><span class="avatar avatar--small" aria-hidden="true">{{ host_name|first|upper }}</span> {{ host_name }} <span class="muted">(Host)</span></li>
+    {% endwith %}
     {% for p in going %}
-        <li>{{ p.user.name|default:p.user.username }}</li>
+        {% with person=p.user.name|default:p.user.username %}
+        <li><span class="avatar avatar--small" aria-hidden="true">{{ person|first|upper }}</span> {{ person }}</li>
+        {% endwith %}
     {% endfor %}
 </ul>
 
+<div class="detail-actions">
 {% if is_host %}
-    <h2>Requests</h2>
+    <h2 class="section-label">Requests</h2>
     {% for r in requests %}
-        <div>
+        <div class="request-card">
             <p><strong>{{ r.user.name|default:r.user.username }}</strong>{% if r.note %}: “{{ r.note }}”{% endif %}</p>
-            <form action="{% url 'activities:respond' activity.pk r.pk %}" method="post">
+            <form class="button-row" action="{% url 'activities:respond' activity.pk r.pk %}" method="post">
                 {% csrf_token %}
-                <button name="decision" value="accept">Accept</button>
-                <button name="decision" value="decline">Decline</button>
+                <button class="btn btn--primary btn--small" name="decision" value="accept">Accept</button>
+                <button class="btn btn--outline btn--small" name="decision" value="decline">Decline</button>
             </form>
         </div>
     {% empty %}
-        <p>No requests right now.</p>
+        <p class="muted">No requests right now.</p>
     {% endfor %}
 
     {% if not activity.is_cancelled %}
-        <details><summary>Cancel activity</summary>
-        <p>Cancel {{ activity.title }}? The chat stays open so you can explain.</p>
-        <form action="{% url 'activities:cancel' activity.pk %}" method="post">
-            {% csrf_token %}
-            <input type="submit" value="Cancel activity">
-        </form></details>
+        {# Opens a small confirm box — Figma "Cancel activity". #}
+        <details class="confirm"><summary class="link link--danger">Cancel activity</summary>
+        <div class="confirm-box">
+            <p>Cancel {{ activity.title }}? The chat stays open so you can explain.</p>
+            <form action="{% url 'activities:cancel' activity.pk %}" method="post">
+                {% csrf_token %}
+                <button class="btn btn--danger btn--block">Cancel activity</button>
+            </form>
+        </div></details>
     {% endif %}
 
 {% elif participation.status == "accepted" %}
-    <p>You’re going ✓ · {{ activity.going_count }} of {{ activity.capacity }} spots taken</p>
-    <details><summary>Leave activity</summary><p>Leave {{ activity.title }}? Your spot opens up for someone else.</p>
-    <form action="{% url 'activities:leave' activity.pk %}" method="post">
-        {% csrf_token %}
-        <input type="submit" value="Leave activity">
-    </form></details>
+    <p class="status-line"><strong>You’re going ✓</strong> · {{ activity.going_count }} of {{ activity.capacity }} spots taken</p>
+    {# Figma "Leave activity" #}
+    <details class="confirm"><summary class="link link--danger">Leave activity</summary>
+    <div class="confirm-box">
+        <p>Leave {{ activity.title }}? Your spot opens up for someone else.</p>
+        <form action="{% url 'activities:leave' activity.pk %}" method="post">
+            {% csrf_token %}
+            <button class="btn btn--danger btn--block">Leave activity</button>
+        </form>
+    </div></details>
 
 {% elif participation.status == "requested" %}
-    <p>Waiting for {{ activity.host.name|default:activity.host.username }}.</p>
+    {# Figma "Request sent" #}
+    <div class="status-card">
+        <img src="{% static 'img/smiley.svg' %}" alt="" width="44" height="28">
+        <p>Waiting for {{ activity.host.name|default:activity.host.username }}.</p>
+    </div>
     <form action="{% url 'activities:cancel_request' activity.pk %}" method="post">
         {% csrf_token %}
-        <input type="submit" value="Cancel request">
+        <button class="btn btn--outline btn--block">Cancel request</button>
     </form>
 
 {% elif participation.status == "declined" %}
-    <p>The host can't take you this time.</p>
+    <p class="status-card">The host can't take you this time.</p>
 
 {% elif blocked_reason %}
-    <p>{{ blocked_reason }}</p>
+    <p class="status-card">{{ blocked_reason }}</p>
     {% if activity.group and user.is_authenticated %}
-        <a href="{% url 'groups:detail' activity.group.pk %}">Go to the group</a>
+        <a class="btn btn--primary btn--block" href="{% url 'groups:detail' activity.group.pk %}">Go to the group</a>
     {% endif %}
 
 {% elif activity.joins_straight_away %}
     <form action="{% url 'activities:join' activity.pk %}" method="post">
         {% csrf_token %}
-        <input type="submit" value="Join">
+        <button class="btn btn--primary btn--block">Join</button>
     </form>
 
 {% else %}
-    <details><summary>Ask to join</summary>
-    <h2>Ask {{ activity.host.name|default:activity.host.username }} to join</h2>
-    <form action="{% url 'activities:ask_to_join' activity.pk %}" method="post">
-        {% csrf_token %}
-        {{ ask_form.as_p }}
-        <button>Send request</button>
-    </form></details>
+    {# The dark button opens the note form — Figma "Ask to join · note". #}
+    <details class="ask"><summary class="btn btn--primary btn--block">Ask to join</summary>
+    <div class="confirm-box">
+        <h2 class="confirm-title">Ask {{ activity.host.name|default:activity.host.username }} to join</h2>
+        <form class="form" action="{% url 'activities:ask_to_join' activity.pk %}" method="post">
+            {% csrf_token %}
+            {% for field in ask_form %}{% include 'nod/_field.html' %}{% endfor %}
+            <button class="btn btn--primary btn--block">Send request</button>
+        </form>
+    </div></details>
 {% endif %}
 
 {% if is_host or participation.status == 'accepted' %}
-    <a href="{% url 'chat:chats_room' activity.chat.pk %}">Open chat</a>
+    <a class="btn btn--primary btn--block" href="{% url 'chat:chats_room' activity.chat.pk %}">Open chat</a>
 {% endif %}
+</div>
 {% endblock %}

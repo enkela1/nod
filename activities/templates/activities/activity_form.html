@@ -1,22 +1,36 @@
 {% extends 'nod/base.html' %}
+{% load static %}
 {% block title %}New {% if group %}group {% endif %}activity · Nod{% endblock %}
+{# Figma: "New activity" and "New group activity" #}
 {% block content %}
-<h1>{% if group %}New group activity{% else %}New activity{% endif %}</h1>
 {% if group %}
-    <p>For {{ group.name }}. Everyone can see it, only members can join.</p>
+    <a class="back-link" href="{% url 'groups:detail' group.pk %}"><img src="{% static 'img/back.svg' %}" alt="" width="24" height="24"><span class="visually-hidden">Back to group</span></a>
 {% else %}
-    <p>Something you’d like to do with new people.</p>
+    <a class="back-link" href="{% url 'activities:list' %}"><img src="{% static 'img/back.svg' %}" alt="" width="24" height="24"><span class="visually-hidden">Back to Discover</span></a>
 {% endif %}
 
-<form method="post">
+<header class="intro">
+    <h1 class="intro-title">{% if group %}New group activity{% else %}New activity{% endif %}</h1>
+    {% if group %}
+        <p class="intro-text">For {{ group.name }}. Everyone can see it, only members can join.</p>
+    {% else %}
+        <p class="intro-text">Something you’d like to do with new people.</p>
+    {% endif %}
+</header>
+
+<form class="form" method="post">
     {% csrf_token %}
-    {{ form.as_p }}
-    <input type="submit" value="Publish activity">
+    {{ form.non_field_errors }}
+    {% for field in form %}
+        {% if field.name == 'description' %}
+            {# "The plan" is a bold question like in Figma. #}
+            {% include 'nod/_field.html' with extra_class='field--question' %}
+        {% else %}
+            {% include 'nod/_field.html' %}
+        {% endif %}
+    {% endfor %}
+    <div class="form-footer">
+        <button class="btn btn--primary btn--block">Publish activity</button>
+    </div>
 </form>
-
-{% if group %}
-    <a href="{% url 'groups:detail' group.pk %}">Back to group</a>
-{% else %}
-    <a href="{% url 'activities:list' %}">Back to Discover</a>
-{% endif %}
 {% endblock %}

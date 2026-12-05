@@ -1,0 +1,27 @@
+{% comment %}
+Shared form field — used by every form (sign up, onboarding, new activity, new group, ask to join, filters).
+Draws one field the way the Figma "Input/Polished" component looks: small label, then the input, then help text and errors.
+
+Usage:  {% include 'nod/_field.html' with field=form.name %}
+Optional:  label="..."  to replace the label text
+           help="..."   to add a help line under the field
+           extra_class="..." for an extra CSS class on the wrapper
+
+Fields with several choices (checkboxes, radio buttons, date dropdowns) get a <fieldset> with a <legend>;
+in the CSS their checkboxes/radio buttons are drawn as "chips" (Figma "Chip/Polished").
+{% endcomment %}
+{% if field.use_fieldset %}
+<fieldset class="field field--choices {{ extra_class }}{% if field.errors %} field--error{% endif %}">
+    <legend class="field-label">{{ label|default:field.label }}</legend>
+    {{ field }}
+    {% if help or field.help_text %}<p class="field-help" id="{{ field.auto_id }}_helptext">{{ help|default:field.help_text }}</p>{% endif %}
+    {{ field.errors }}
+</fieldset>
+{% else %}
+<div class="field {{ extra_class }}{% if field.errors %} field--error{% endif %}">
+    <label class="field-label" for="{{ field.id_for_label }}">{{ label|default:field.label }}</label>
+    {{ field }}
+    {% if help or field.help_text %}<p class="field-help" id="{{ field.auto_id }}_helptext">{{ help|default:field.help_text }}</p>{% endif %}
+    {{ field.errors }}
+</div>
+{% endif %}
