@@ -7,7 +7,8 @@
 <header class="intro">
     <img class="intro-logo" src="{% static 'img/logo.svg' %}" alt="Nod" width="142" height="51">
     <h1 class="intro-title intro-title--signup">New in Munich? Let’s find your people.</h1>
-    <p class="intro-text">Sign up in 2 minutes and we’ll match you with people, groups and activities. Always free. Made by people who
+    <p class="intro-text">Sign up in 2 minutes and we’ll match you with people, groups and activities. Always free. Made
+        by people who
         moved too.</p>
 </header>
 
@@ -15,20 +16,22 @@
     {% csrf_token %}
     {{ form.non_field_errors }}
     {% for field in form %}
-        {% if field.name == 'birthdate' %}
-            {% include 'nod/_field.html' with label='Date of birth' help='You must be 18 or older to use Nod.' extra_class='field--date' %}
-        {% elif field.name == 'agree_to_terms' %}
-            {# Terms checkbox — Figma "Terms" (custom square checkbox, see .checkbox in nod.css). #}
-            <div class="field">
-                <label class="checkbox">{{ field }} <span>I accept the <strong>Terms &amp; Conditions</strong> and <strong>Privacy Policy</strong>, including the no-harassment rules.</span></label>
-                {{ field.errors }}
-            </div>
-        {% else %}
-            {% include 'nod/_field.html' %}
-        {% endif %}
+    {% if field.name == 'birthdate' %}
+    {% include 'nod/_field.html' with label='Date of birth' help='You must be 18 or older to use Nod.' extra_class='field--date' %}
+    {% elif field.name == 'agree_to_terms' %}
+    {# Terms checkbox — Figma "Terms" (custom square checkbox, see .checkbox in nod.css). #}
+    <div class="field">
+        <label class="checkbox">{{ field }} <span>I accept the <strong>Terms &amp; Conditions</strong> and
+                <strong>Privacy Policy</strong>, including the no-harassment rules.</span></label>
+        {{ field.errors }}
+    </div>
+    {% else %}
+    {% include 'nod/_field.html' %}
+    {% endif %}
     {% endfor %}
     <div class="form-footer">
         <button class="btn btn--primary btn--block">Sign up</button>
     </div>
 </form>
+<p>Already have an account? <a href="{% url 'accounts:login' %}">Log In</a></p>
 {% endblock %}

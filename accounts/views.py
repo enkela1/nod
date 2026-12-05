@@ -1,9 +1,11 @@
 from django.shortcuts import render, redirect
-from .forms import SignUpForm, DetailsForm, AboutForm, QuestionsForm
-from django.contrib.auth import get_user_model, login
-from django.contrib.auth.decorators import login_required
+from .forms import SignUpForm, DetailsForm, AboutForm, QuestionsForm, LoginForm
+from django.contrib.auth import get_user_model, login, authenticate, logout
+from django.contrib.auth.decorators import login_not_required
 from .models import ONBOARDING_COMPLETE
 
+
+@login_not_required
 def signup(request):
     User = get_user_model()
     if request.method == "POST":
@@ -24,9 +26,33 @@ def signup(request):
     return render(request, "accounts/signup.html", {"form": form})
 
 
+@login_not_required
+def login_user(request): 
+    User = get_user_model()
+    if request.method == "POST": 
+        form = LoginForm(request.POST)
+        if form.is_valid():
+            username = form.cleaned_data["username"]
+            password = form.cleaned_data["password"]
+            user = authenticate(username=username, password=password)
+            if user is not None: 
+                login(request, user)
+                return redirect("activities:list")
+            else: 
+                form = LoginForm()
+                return render(request, "accounts/login.html", {"form": form, "error_message": "Your password or username is incorrect"})
+    else: 
+        form = LoginForm()   
+    return render(request, "accounts/login.html", {"form": form})         
+                # no backend authenticated the credentials
 
 
-@login_required(login_url="accounts:signup")
+def logout_user(request): 
+    logout(request)
+    return redirect("accounts:login")
+
+
+
 def onboarding_details(request):
     if request.method == "POST":
         form = DetailsForm(request.POST)
@@ -47,7 +73,7 @@ def onboarding_details(request):
     return render(request, "accounts/details.html", {"form": form})      
 
 
-@login_required(login_url="accounts:signup")
+
 def onboarding_about(request):
     if request.method == "POST":
         form = AboutForm(request.POST)
@@ -70,7 +96,6 @@ def onboarding_about(request):
     return render(request, "accounts/about.html", {"form": form})
 
 
-@login_required(login_url="accounts:signup")
 def onboarding_questions(request):
     user = request.user
     if request.method == "POST":
@@ -89,7 +114,6 @@ def onboarding_questions(request):
     return render(request, "accounts/questions.html", {"form": form})
 
 
-@login_required(login_url="accounts:signup")
 def onboarding_complete(request):
     if request.user.onboarding_progress != ONBOARDING_COMPLETE:
         return redirect("accounts:onboarding_questions")

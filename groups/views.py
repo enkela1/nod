@@ -1,5 +1,4 @@
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -27,7 +26,6 @@ def group_list(request):
     })
 
 
-@login_required
 def create(request):
     if request.method == "POST":
         form = GroupForm(request.POST)
@@ -62,7 +60,6 @@ def detail(request, group_id):
     })
 
 
-@login_required
 @require_POST
 def join(request, group_id):
     group = get_object_or_404(Group, pk=group_id)

@@ -1,0 +1,24 @@
+{% extends 'nod/base.html' %}
+{% load static %}
+{% block title %}Log in · Nod{% endblock %}
+{% block screen_class %}screen--login{% endblock %}
+{% block content %}
+<header class="intro">
+    <img class="intro-logo" src="{% static 'img/logo.svg' %}" alt="Nod" width="142" height="51">
+    <h1 class="intro-title">Welcome back!</h1>
+    <p class="intro-text">Log in to see who you could meet this week.</p>
+</header>
+<form class="form" action="{% url 'accounts:login' %}" method="post">
+    {% csrf_token %}
+
+    {{ form.non_field_errors }}
+    {% for field in form %}
+    {% include 'nod/_field.html' %}
+    {% endfor %}
+    {% if error_message %}<p class="errorlist" role="alert">{{ error_message }}</p>{% endif %}
+    {% url 'accounts:password_reset' as reset_url %}
+    {% if reset_url %}<a class="login-reset" href="{{ reset_url }}">Forgot password?</a>{% endif %}
+    <button class="btn btn--primary btn--block" type="submit">Log in</button>
+</form>
+<p>Don't have an account yet? <a href="{% url 'accounts:signup' %}">Sign Up</a></p>
+{% endblock %}

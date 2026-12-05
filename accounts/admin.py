@@ -7,7 +7,6 @@ from .models import User, Tag
 @admin.register(User)
 class CustomUserAdmin(UserAdmin):
     # UserAdmin hashes passwords and shows a "change password" form,
-    # instead of saving whatever is typed as plain text.
     fieldsets = UserAdmin.fieldsets + (
         ("Profile", {"fields": ("name", "bio", "tags", "onboarding_progress")}),
     )

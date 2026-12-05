@@ -118,6 +118,29 @@ img {
     margin: 0 auto;
 }
 
+.account-bar {
+    align-self: stretch;
+    justify-content: flex-end;
+    padding: 4px var(--screen-padding) 2px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+}
+
+.account-bar strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.account-bar button {
+    flex-shrink: 0;
+    padding: 3px 6px;
+    min-height: 24px;
+    background: transparent;
+    border: 0;
+    color: var(--color-text-secondary);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
 /* The page content. Grows so the tab bar is always at the bottom. */
 .screen {
     flex: 1;
@@ -755,6 +778,17 @@ legend.field-label {
     gap: 10px;
 }
 
+.screen--login {
+    padding-top: clamp(32px, 8vh, 64px);
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+    gap: 24px;
+}
+
+.screen--login .intro { gap: 10px; }
+.screen--login .form { flex: 1; }
+.screen--login .btn { margin-top: auto; }
+.login-reset { align-self: flex-start; font-weight: 600; text-decoration: underline; }
+
 /* Date of birth: three dropdowns (day, month, year) in one row,
    help text and errors on their own line below. */
 .field--date {
@@ -1290,13 +1324,6 @@ legend.field-label {
    TAB BAR — Figma "Tab bar/Polished" (accounts/templates/nod/tab.html)
    Used on the tab screens: Discover, Plans, Chats.
    ------------------------------------------------------------------------- */
-.signed-in {
-    padding: 0 var(--screen-padding) 12px;
-    color: var(--color-text-secondary);
-    font-size: 12px;
-    text-align: center;
-}
-
 .tabbar {
     position: sticky;
     bottom: 0;
