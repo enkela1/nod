@@ -12,6 +12,7 @@ from .models import Group, GroupMember
 
 def group_list(request):
     groups = Group.objects.prefetch_related("tags")
+    groups = groups.exclude(created_by=request.user)
     selected_tag = request.GET.get("tag")
     if selected_tag:
         groups = groups.filter(tags__name=selected_tag)
@@ -24,6 +25,23 @@ def group_list(request):
         "tags": tags,
         "selected_tag": selected_tag,
     })
+
+
+def my_groups_list(request): 
+    groups = Group.objects
+    created_groups = groups.filter(created_by=request.user)
+    joined_groups = groups.filter(
+        members__user=request.user,
+        members__status=GroupMember.Status.ACCEPTED
+    ).exclude(created_by=request.user)
+
+    return render(request, "groups/my_groups_list.html", {
+        "created_groups": created_groups, 
+        "joined_groups": joined_groups
+    })
+    
+
+
 
 
 def create(request):

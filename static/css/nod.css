@@ -294,6 +294,20 @@ img {
 }
 
 /* Bold sans heading above a list ("Meet new people", "Groups for you"). */
+.group-list-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.my-groups-link {
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: underline;
+}
+
 .section-title {
     padding-top: 8px;
     font-size: 17px;
