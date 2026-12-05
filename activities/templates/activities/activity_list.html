@@ -1,29 +1,16 @@
-{% for message in messages %}
-    <p>{{ message }}</p>
-{% endfor %}
-
+{% extends 'nod/tab.html' %}
+{% block title %}Discover · Nod{% endblock %}
+{% block content %}
+{% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
 <h1>Discover</h1>
-
-<a href="{% url 'activities:create' %}">New activity</a> ·
-<a href="{% url 'activities:plans' %}">Plans</a> ·
-<a href="{% url 'groups:list' %}">Groups</a>
-
-{% if tags %}
-    <p>
-        Filter:
-        <a href="{% url 'activities:list' %}">All</a>
-        {% for tag in tags %}
-            {% if tag.name == selected_tag %}
-                <strong>{{ tag.name }}</strong>
-            {% else %}
-                <a href="?tag={{ tag.name|urlencode }}">{{ tag.name }}</a>
-            {% endif %}
-        {% endfor %}
-    </p>
-{% endif %}
-
-{% for activity in activities %}
-    {% include "activities/_activity_card.html" %}
-{% empty %}
-    <p>No activities yet.</p>
-{% endfor %}
+{% include 'nod/discover_tabs.html' with active='people' %}
+{% if activities %}
+    <h2>Meet new people</h2>
+    {% for activity in activities %}{% include 'activities/_activity_card.html' %}{% endfor %}
+{% elif selected_tag %}
+    <h2>Nothing matches your filters</h2>
+    <p>Try fewer interests.</p>
+    <a href="{% url 'activities:list' %}">Clear filters</a>
+{% else %}<p>No activities yet.</p>{% endif %}
+<p><a href="{% url 'activities:create' %}">New activity</a></p>
+{% endblock %}

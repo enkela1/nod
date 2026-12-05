@@ -1,7 +1,11 @@
+{% extends 'nod/base.html' %}
+{% block title %}New {% if group %}group {% endif %}activity · Nod{% endblock %}
+{% block content %}
 <h1>{% if group %}New group activity{% else %}New activity{% endif %}</h1>
 {% if group %}
     <p>For {{ group.name }}. Everyone can see it, only members can join.</p>
-    <p>Members join straight away. Everyone else can see it and ask to join the group.</p>
+{% else %}
+    <p>Something you’d like to do with new people.</p>
 {% endif %}
 
 <form method="post">
@@ -15,3 +19,4 @@
 {% else %}
     <a href="{% url 'activities:list' %}">Back to Discover</a>
 {% endif %}
+{% endblock %}

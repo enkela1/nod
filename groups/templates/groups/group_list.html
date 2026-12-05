@@ -1,30 +1,18 @@
-<h1>Groups</h1>
-
-<a href="{% url 'groups:create' %}">Create a group</a>
-
-{% if tags %}
-    <p>
-        Filter:
-        <a href="{% url 'groups:list' %}">All</a>
-        {% for tag in tags %}
-            {% if tag.name == selected_tag %}
-                <strong>{{ tag.name }}</strong>
-            {% else %}
-                <a href="?tag={{ tag.name|urlencode }}">{{ tag.name }}</a>
-            {% endif %}
-        {% endfor %}
-    </p>
-{% endif %}
-
+{% extends 'nod/tab.html' %}
+{% block title %}Groups · Nod{% endblock %}
+{% block content %}
+<h1>Discover</h1>
+{% include 'nod/discover_tabs.html' with active='groups' %}
+<h2>Groups for you</h2>
 {% for group in groups %}
-    <div>
-        <h2><a href="{% url 'groups:detail' group.pk %}">{{ group.name }}</a></h2>
+    <article>
+        <p>{{ group.tags.all|join:' · ' }}</p>
+        <h3><a href="{% url 'groups:detail' group.pk %}">{{ group.name }}</a></h3>
         <p>{{ group.description }}</p>
-        {% if group.usual_location %}
-            <p>Usually meets at: {{ group.usual_location }}</p>
-        {% endif %}
-        <p>{% for tag in group.tags.all %}#{{ tag.name }} {% endfor %}</p>
-    </div>
+        <p>{% if group.usual_location %}{{ group.usual_location }} · {% endif %}{{ group.accepted_members.count }}{% if group.max_members %} of {{ group.max_members }}{% endif %} members</p>
+    </article>
 {% empty %}
-    <p>No groups yet.</p>
+    {% if selected_tag %}<p>Nothing matches your filters</p><a href="{% url 'groups:list' %}">Clear filters</a>{% else %}<p>No groups yet.</p>{% endif %}
 {% endfor %}
+<p><a href="{% url 'groups:create' %}">New group</a></p>
+{% endblock %}

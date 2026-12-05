@@ -48,7 +48,6 @@ def create(request, group_id=None):
                     activity.join_mode = Activity.JoinMode.OPEN
                 activity.save()
                 form.save_m2m()
-                # TODO: when chat app is ready, this should create the chat at the same moment the activity is saved
             messages.success(request, "Your activity is live.")
             return redirect("activities:detail", activity_id=activity.pk)
     else:

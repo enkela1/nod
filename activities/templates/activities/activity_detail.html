@@ -1,18 +1,25 @@
+{% extends 'nod/base.html' %}
+{% block title %}{{ activity.title }} · Nod{% endblock %}
+{% block content %}
+<a href="{% url 'activities:list' %}">Back to Discover</a>
 {% for message in messages %}
     <p>{{ message }}</p>
 {% endfor %}
 
+<p>{{ activity.tags.all|join:' · ' }}</p>
 <h1>{{ activity.title }}</h1>
 {% if activity.is_cancelled %}<p><strong>Cancelled</strong></p>{% endif %}
 
-<p>{{ activity.starts_at|date:"l j F, H:i" }} · {{ activity.area }}</p>
+<p>{{ activity.starts_at|date:"D j M, H:i" }} · {{ activity.area }} · {{ activity.spots_left }} of {{ activity.capacity }} spots left</p>
+{% if is_host %}<p>You’re hosting · {{ activity.get_join_mode_display }}</p>{% endif %}
+<h2>The plan</h2>
+<p>{{ activity.description }}</p>
+<h2>Host</h2>
 <p>Hosted by {{ activity.host.name|default:activity.host.username }}
     {% if activity.group %}
         in <a href="{% url 'groups:detail' activity.group.pk %}">{{ activity.group.name }}</a>
     {% endif %}
 </p>
-<p>{{ activity.description }}</p>
-<p>{% for tag in activity.tags.all %}#{{ tag.name }} {% endfor %}</p>
 
 <h2>Who's going</h2>
 <p>{{ activity.going_count }} of {{ activity.capacity }} spots taken · {{ activity.spots_left }} left</p>
@@ -28,7 +35,7 @@
     {% for r in requests %}
         <div>
             <p><strong>{{ r.user.name|default:r.user.username }}</strong>{% if r.note %}: “{{ r.note }}”{% endif %}</p>
-            <form action="{% url 'activities:respond' activity.pk r.pk %}" method="post" style="display:inline">
+            <form action="{% url 'activities:respond' activity.pk r.pk %}" method="post">
                 {% csrf_token %}
                 <button name="decision" value="accept">Accept</button>
                 <button name="decision" value="decline">Decline</button>
@@ -39,18 +46,21 @@
     {% endfor %}
 
     {% if not activity.is_cancelled %}
+        <details><summary>Cancel activity</summary>
+        <p>Cancel {{ activity.title }}? The chat stays open so you can explain.</p>
         <form action="{% url 'activities:cancel' activity.pk %}" method="post">
             {% csrf_token %}
             <input type="submit" value="Cancel activity">
-        </form>
+        </form></details>
     {% endif %}
 
 {% elif participation.status == "accepted" %}
-    <p>You're going. Say hi to confirm your spot.</p>
+    <p>You’re going ✓ · {{ activity.going_count }} of {{ activity.capacity }} spots taken</p>
+    <details><summary>Leave activity</summary><p>Leave {{ activity.title }}? Your spot opens up for someone else.</p>
     <form action="{% url 'activities:leave' activity.pk %}" method="post">
         {% csrf_token %}
         <input type="submit" value="Leave activity">
-    </form>
+    </form></details>
 
 {% elif participation.status == "requested" %}
     <p>Waiting for {{ activity.host.name|default:activity.host.username }}.</p>
@@ -75,11 +85,16 @@
     </form>
 
 {% else %}
+    <details><summary>Ask to join</summary>
+    <h2>Ask {{ activity.host.name|default:activity.host.username }} to join</h2>
     <form action="{% url 'activities:ask_to_join' activity.pk %}" method="post">
         {% csrf_token %}
         {{ ask_form.as_p }}
-        <input type="submit" value="Ask to join">
-    </form>
+        <button>Send request</button>
+    </form></details>
 {% endif %}
 
-<a href="{% url 'activities:list' %}">Back to Discover</a>
+{% if is_host or participation.status == 'accepted' %}
+    <a href="{% url 'chat:chats_room' activity.chat.pk %}">Open chat</a>
+{% endif %}
+{% endblock %}

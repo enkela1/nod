@@ -1,0 +1,11 @@
+{% extends 'nod/base.html' %}
+{% block navigation %}
+<nav aria-label="Main navigation">
+    <a href="{% url 'activities:list' %}" {% if request.resolver_match.url_name == 'list' %}aria-current="page"{% endif %}>Discover</a>
+    <a href="{% url 'activities:plans' %}" {% if request.resolver_match.url_name == 'plans' %}aria-current="page"{% endif %}>Plans</a>
+    <a href="{% url 'chat:chat_list' %}" {% if request.resolver_match.url_name == 'chat_list' %}aria-current="page"{% endif %}>Chats</a>
+</nav>
+{% if user.is_authenticated %}
+    <footer>Signed in as <strong>@{{ user.username }}</strong></footer>
+{% endif %}
+{% endblock %}

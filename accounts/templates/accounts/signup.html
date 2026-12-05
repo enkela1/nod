@@ -1,13 +1,24 @@
+{% extends 'nod/base.html' %}
+{% block title %}Sign up · Nod{% endblock %}
+{% block content %}
 <header>
 
 
-    <h1>New in Munich? Let's find your people</h1>
+    <h1>New in Munich? Let’s find your people.</h1>
     <p>Sign up in 2 minutes and we’ll match you with people, groups and activities. Always free. Made by people who
         moved too.</p>
 </header>
 
 <form action="{% url 'accounts:signup' %}" method="post">
     {% csrf_token %}
-    {{ form }}
-    <input type="submit" value="Sign Up">
+    {{ form.non_field_errors }}
+    {% for field in form %}
+        {% if field.name == 'birthdate' %}
+            <fieldset><legend>Date of birth</legend>{{ field.errors }}{{ field }}<p>You must be 18 or older to use Nod.</p></fieldset>
+        {% elif field.name == 'agree_to_terms' %}
+            {{ field.errors }}<label>{{ field }} I accept the Terms &amp; Conditions and Privacy Policy, including the no-harassment rules.</label>
+        {% else %}{{ field.as_field_group }}{% endif %}
+    {% endfor %}
+    <button>Sign up</button>
 </form>
+{% endblock %}

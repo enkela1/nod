@@ -1,6 +1,16 @@
-<h1>My Chats</h1>
+{% extends 'nod/tab.html' %}
+{% block title %}Chats · Nod{% endblock %}
+{% block content %}
+<h1>Chats</h1>
 {% for chat in chats %}
-<p><a href="{% url 'chat:chats_room' id=chat.id %}">{{ chat.group.name }}</a></p>
+    <article>
+        <h2><a href="{% url 'chat:chats_room' chat.pk %}">{% if chat.activity_id %}{{ chat.activity.title }}{% else %}{{ chat.group.name }}{% endif %}</a></h2>
+        {% if chat.activity_id %}<p>Activity · {{ chat.activity.starts_at|date:'D j M, H:i' }} · {{ chat.activity.going_count }} going</p>
+        {% else %}<p>Group · {{ chat.group.accepted_members.count }} members</p>{% endif %}
+    </article>
 {% empty %}
-<p>You don’t have any chats yet.</p>
+    <h2>No chats yet</h2>
+    <p>Chats open when you join an activity or a group. That’s where you say hi.</p>
+    <a href="{% url 'activities:list' %}">Find something to join</a>
 {% endfor %}
+{% endblock %}
