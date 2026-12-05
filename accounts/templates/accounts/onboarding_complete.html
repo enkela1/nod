@@ -1,2 +1,7 @@
+{% extends 'nod/base.html' %}
+{% block title %}Profile complete · Nod{% endblock %}
+{% block content %}
 <h1>Onboarding complete</h1>
 <p>Your profile is set up.</p>
+<a href="{% url 'activities:list' %}">Explore Discover</a>
+{% endblock %}

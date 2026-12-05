@@ -1,44 +1,43 @@
-from django.shortcuts import render, get_object_or_404, redirect
-from .services import can_access
-from .models import Chat, Message
-from .forms import SendMessageForm
-from django.http import HttpResponseForbidden
 from django.contrib.auth.decorators import login_required
-from groups.models import GroupMember
+from django.core.exceptions import PermissionDenied
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
-# Create your views here.
-@login_required(login_url="accounts:signup")
-def room(request, id): 
-    
-    chat = get_object_or_404(Chat, pk=id)
-  
-    if not can_access(request.user, chat):
-        return HttpResponseForbidden("You are not allowed to view this chat")
-
-    messages = Message.objects.filter(chat=chat).order_by("-created_at")[:50]
-    messages = list(reversed(messages))   
-    form = SendMessageForm()
-
-    
-
-    return render(request, 'chat/room.html', {"chat": chat, "messages": messages, "form": form})
+from .forms import SendMessageForm
+from .models import Chat, Message
+from .services import chats_for
 
 
-@login_required(login_url="accounts:signup")
-def send(request, id): 
-    if request.method == "POST": 
-        form = SendMessageForm(request.POST)
-        if form.is_valid(): 
-            message = Message(chat=get_object_or_404(Chat, pk=id), sender=request.user, body=form.cleaned_data["message"])
-            message.save()
-            return redirect("chat:chats_room", id=message.chat_id)
+def _accessible_chat(user, id):
+    chat = get_object_or_404(Chat.objects.select_related('group', 'activity'), pk=id)
+    if not chats_for(user).filter(pk=id).exists():
+        raise PermissionDenied
+    return chat
+
+
+def _render_room(request, chat, form):
+    messages = Message.objects.filter(chat=chat).order_by('-created_at')[:50]
+    return render(request, 'chat/room.html', {
+        'chat': chat, 'messages': list(reversed(messages)), 'form': form,
+    })
+
+
+@login_required(login_url='accounts:signup')
+def room(request, id):
+    return _render_room(request, _accessible_chat(request.user, id), SendMessageForm())
+
+
+@login_required(login_url='accounts:signup')
+@require_POST
+def send(request, id):
+    chat = _accessible_chat(request.user, id)
+    form = SendMessageForm(request.POST)
+    if form.is_valid():
+        Message.objects.create(chat=chat, sender=request.user, body=form.cleaned_data['message'])
+        return redirect('chat:chats_room', id=id)
+    return _render_room(request, chat, form)
 
 
 @login_required
-def chat_list(request): 
-    chats = Chat.objects.filter(
-        group__members__user=request.user, 
-        group__members__status=GroupMember.Status.ACCEPTED
-    ).select_related("group")
-
-    return render(request, "chat/list.html", {"chats": chats})
+def chat_list(request):
+    return render(request, 'chat/list.html', {'chats': chats_for(request.user)})

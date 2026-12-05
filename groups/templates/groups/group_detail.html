@@ -1,16 +1,28 @@
+{% extends 'nod/base.html' %}
+{% block title %}{{ group.name }} · Nod{% endblock %}
+{% block content %}
+<a href="{% url 'groups:list' %}">Back to groups</a>
 {% for message in messages %}
     <p>{{ message }}</p>
 {% endfor %}
 
+<p>{{ group.tags.all|join:' · ' }}</p>
 <h1>{{ group.name }}</h1>
-
-<p>{{ group.description }}</p>
 
 {% if group.usual_location %}
     <p>Usually meets at: {{ group.usual_location }}</p>
 {% endif %}
 
-<p>{% for tag in group.tags.all %}#{{ tag.name }} {% endfor %}</p>
+{% if is_member %}<p>{% if user == group.created_by %}You’re the admin{% else %}You’re a member{% endif %}</p>{% endif %}
+<h2>About the group</h2>
+<p>{{ group.description }}</p>
+<h2>Upcoming activities</h2>
+{% for activity in group.activities.all %}
+    {% if not activity.is_past and not activity.is_cancelled %}
+        {% include 'activities/_activity_card.html' %}
+    {% endif %}
+{% empty %}<p>No activities yet.</p>{% endfor %}
+{% if user == group.created_by and is_member %}<a href="{% url 'activities:create_for_group' group.pk %}">New activity</a>{% endif %}
 
 <h2>Members ({{ members|length }}{% if group.max_members %}/{{ group.max_members }}{% endif %})</h2>
 <ul>
@@ -23,7 +35,7 @@
 </ul>
 
 {% if is_member %}
-    <p>You are a member of this group.</p>
+    {% if group.chat %}<a href="{% url 'chat:chats_room' group.chat.pk %}">Open group chat</a>{% endif %}
 {% elif user.is_authenticated %}
     <form action="{% url 'groups:join' group.pk %}" method="post">
         {% csrf_token %}
@@ -31,8 +43,4 @@
     </form>
 {% endif %}
 
-<h2>Upcoming activities</h2>
-{# TODO: loop over group.upcoming_activities with activities/_activity_card.html once the Activity model exists #}
-<p>No activities yet.</p>
-
-<a href="{% url 'groups:list' %}">Back to groups</a>
+{% endblock %}

@@ -1,3 +1,6 @@
+{% extends 'nod/base.html' %}
+{% block title %}Two quick questions · Nod{% endblock %}
+{% block content %}
 <header>
     <p>
         Step 3 of 3
@@ -12,9 +15,10 @@
     {% for field in form %}
     <p>
         {{ field.label_tag }}<br>
-        {{ field }}
+        {{ field }}<br><small>Up to 200 characters</small>
     </p>
     {{ field.errors }}
     {% endfor %}
     <input type="submit" value="Finish">
 </form>
+{% endblock %}

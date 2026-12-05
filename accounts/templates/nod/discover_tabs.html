@@ -1,0 +1,18 @@
+<nav aria-label="Discover categories">
+    <a href="{% url 'activities:list' %}" {% if active == 'people' %}aria-current="page"{% endif %}>People</a>
+    <a href="{% url 'groups:list' %}" {% if active == 'groups' %}aria-current="page"{% endif %}>Groups</a>
+</nav>
+{% if tags or selected_tag %}
+<details {% if selected_tag %}open{% endif %}>
+    <summary>Filters</summary>
+    <form method="get">
+        <label for="interest">Interests</label>
+        <select id="interest" name="tag">
+            <option value="">All interests</option>
+            {% for tag in tags %}<option {% if tag.name == selected_tag %}selected{% endif %}>{{ tag.name }}</option>{% endfor %}
+        </select>
+        <a href="{{ request.path }}">Clear all</a>
+        <button>Show {% if active == 'groups' %}groups{% else %}activities{% endif %}</button>
+    </form>
+</details>
+{% endif %}

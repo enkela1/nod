@@ -1,5 +1,6 @@
-from accounts.models import User
-from groups.models import Group
+from django.db.models import Q
+from activities.models import ActivityParticipant
+from groups.models import Group, GroupMember
 from .models import Chat
 
 
@@ -11,8 +12,9 @@ def create_chat_for(group: Group):
     return chat
     
 
-def can_access(user: User, chat: Chat): 
-    group = chat.group
-
-    return group.has_member(user)
-        
+def chats_for(user):
+    return Chat.objects.filter(
+        Q(group__members__user=user, group__members__status=GroupMember.Status.ACCEPTED)
+        | Q(activity__host=user)
+        | Q(activity__participants__user=user, activity__participants__status=ActivityParticipant.Status.ACCEPTED)
+    ).select_related('activity', 'group').distinct()

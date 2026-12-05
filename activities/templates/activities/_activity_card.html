@@ -1,4 +1,5 @@
-<div>
+<article>
+    <p>{{ activity.tags.all|join:' · ' }}</p>
     <h3><a href="{% url 'activities:detail' activity.pk %}">{{ activity.title }}</a></h3>
     <p>{{ activity.starts_at|date:"D j M, H:i" }} · {{ activity.area }}</p>
     <p>
@@ -6,5 +7,5 @@
         {% if activity.group %}· {{ activity.group.name }} · Members only{% endif %}
     </p>
     <p>{{ activity.going_count }} going · {{ activity.spots_left }} spot{{ activity.spots_left|pluralize }} left</p>
-    <p>{% for tag in activity.tags.all %}#{{ tag.name }} {% endfor %}</p>
-</div>
+    {% if status %}<p>{{ status }}</p>{% endif %}
+</article>

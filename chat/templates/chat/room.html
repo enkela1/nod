@@ -1,4 +1,16 @@
-<p>Group name: {{chat.group.name}}</p>
+{% extends 'nod/base.html' %}
+{% block title %}{{ chat }} · Nod{% endblock %}
+{% block content %}
+<a href="{% url 'chat:chat_list' %}">Back to chats</a>
+{% if chat.activity_id %}
+    <h1>{{ chat.activity.title }}</h1>
+    <p>{{ chat.activity.starts_at|date:'D j M, H:i' }} · {{ chat.activity.area }} · {{ chat.activity.going_count }} going</p>
+    <h2>The plan</h2><p>{{ chat.activity.description }}</p>
+{% else %}
+    <h1>{{ chat.group.name }}</h1>
+    <p>{{ chat.group.accepted_members.count }} members</p>
+    <h2>About the group</h2><p>{{ chat.group.description }}</p>
+{% endif %}
 {% for message in messages %}
 <p>
     {{ message.sender }} : {{message.body}}
@@ -12,5 +24,6 @@
 <form action="{% url 'chat:send_message' id=chat.id %}" method="post">
     {% csrf_token %}
     {{ form }}
-    <input type="submit" value="->">
+    <button>Send</button>
 </form>
+{% endblock %}
