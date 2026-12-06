@@ -1,9 +1,13 @@
 {% extends 'nod/tab.html' %}
 {% load static %}
+{% block account_header %}{% endblock %}
 {% block title %}Plans · Nod{% endblock %}
 {# Figma: "Plans" and "Plans · empty" #}
 {% block content %}
-<h1 class="page-title">Plans</h1>
+<header class="discover-heading-row">
+    <h1 class="page-title">Plans</h1>
+    {% include 'nod/profile_link.html' %}
+</header>
 {% if hosting or going %}
     <h2 class="section-label">Coming up</h2>
     <div class="card-list">

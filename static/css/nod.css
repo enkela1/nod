@@ -121,24 +121,67 @@ img {
 .account-bar {
     align-self: stretch;
     justify-content: flex-end;
-    padding: 4px var(--screen-padding) 2px;
+    padding: 12px var(--screen-padding) 0;
     display: flex;
     align-items: center;
-    gap: 6px;
-    font-size: 12px;
+    font-size: 13px;
 }
 
-.account-bar strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.account-bar button {
+.profile-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+    min-height: 44px;
+    padding: 5px 12px 5px 5px;
+    border: 1px solid var(--color-divider);
+    border-radius: 999px;
+    background: var(--color-card);
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 150ms ease;
+}
+
+.discover-heading-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.discover-heading-row .discover-logo {
     flex-shrink: 0;
-    padding: 3px 6px;
-    min-height: 24px;
-    background: transparent;
-    border: 0;
+}
+
+.discover-heading-row .profile-link {
+    min-width: 0;
+}
+
+.profile-link:hover,
+.profile-link[aria-current="page"] {
+    background: var(--color-aqua);
+}
+
+.profile-link-avatar {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--color-aqua);
+}
+
+.profile-link-name {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.profile-link-chevron {
     color: var(--color-text-secondary);
-    font: inherit;
-    text-decoration: underline;
-    cursor: pointer;
+    font-size: 20px;
+    line-height: 1;
 }
 
 /* The page content. Grows so the tab bar is always at the bottom. */

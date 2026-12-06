@@ -53,6 +53,13 @@ def logout_user(request):
     return redirect("accounts:login")
 
 
+def profile(request):
+    return render(request, "accounts/profile.html", {
+        "created_groups": request.user.created_groups.all(),
+        "profile_tags": request.user.tags.order_by("type", "position", "name"),
+    })
+
+
 
 def onboarding_details(request):
     if request.method == "POST":
