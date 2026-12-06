@@ -10,13 +10,13 @@
     {% if chat.activity_id %}
         <span class="avatar" aria-hidden="true">{{ chat.activity.title|first|upper }}</span>
         <div>
-            <h1 class="chat-header-title">{{ chat.activity.title }}</h1>
+            <h1 class="chat-header-title"><a href="{% url 'activities:detail' activity_id=chat.activity_id %}">{{ chat.activity.title }}</a></h1>
             <p class="chat-header-meta">{{ chat.activity.starts_at|date:'D j M, H:i' }} · {{ chat.activity.area }} · {{ chat.activity.going_count }} going</p>
         </div>
     {% else %}
         <span class="avatar avatar--group" aria-hidden="true">{{ chat.group.name|first|upper }}</span>
         <div>
-            <h1 class="chat-header-title">{{ chat.group.name }}</h1>
+            <h1 class="chat-header-title"><a href="{% url 'groups:detail' group_id=chat.group_id %}">{{ chat.group.name }}</a></h1>
             <p class="chat-header-meta">{{ chat.group.accepted_members.count }} members</p>
         </div>
     {% endif %}
