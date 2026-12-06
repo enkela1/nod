@@ -1,7 +1,10 @@
 {% load static %}
 {# Discover header (used on Discover · People and Discover · Groups): logo, People/Groups switch and the filters button. #}
 <header class="discover-header">
-    <h1 class="discover-logo"><img src="{% static 'img/logo.svg' %}" alt="Nod" width="117" height="42"><span class="visually-hidden"> – Discover</span></h1>
+    <div class="discover-heading-row">
+        <h1 class="discover-logo"><img src="{% static 'img/logo.svg' %}" alt="Nod" width="117" height="42"><span class="visually-hidden"> – Discover</span></h1>
+        {% if user.is_authenticated %}{% include 'nod/profile_link.html' %}{% endif %}
+    </div>
 
     <div class="segment-row">
         {# People / Groups switch — Figma "Segmented". #}

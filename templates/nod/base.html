@@ -12,19 +12,19 @@
     <link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..700&family=Lora:wght@400;600&display=swap">
     {# One shared stylesheet for every screen. #}
-    <link rel="stylesheet" href="{% static 'css/nod.css' %}?v=account-header-3">
+    <link rel="stylesheet" href="{% static 'css/nod.css' %}?v=account-header-4">
 </head>
 
 <body>
     {# .app is the phone-width column (390px like the Figma frames), centred on bigger screens. #}
     <div class="app">
+        {% block account_header %}
         {% if user.is_authenticated %}
-        <form class="account-bar" method="post" action="{% url 'accounts:logout' %}">
-            {% csrf_token %}
-            <strong>{{ user.name|default:user.username }}</strong>
-            <button type="submit">Log out</button>
-        </form>
+        <nav class="account-bar" aria-label="Account">
+            {% include 'nod/profile_link.html' %}
+        </nav>
         {% endif %}
+        {% endblock %}
         <main class="screen {% block screen_class %}{% endblock %}">{% block content %}{% endblock %}</main>
         {% block navigation %}{% endblock %}
     </div>
