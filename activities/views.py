@@ -9,6 +9,7 @@ from accounts.models import Tag
 from groups.models import Group
 from .forms import ActivityForm, AskToJoinForm
 from .models import Activity, ActivityParticipant
+from ranking.services import rank_activities, update_activity_embedding
 
 Status = ActivityParticipant.Status
 
@@ -22,9 +23,10 @@ def activity_list(request):
     if selected_tag:
         activities = activities.filter(tags__name=selected_tag)
 
-    # TODO: ranking app orders these by match; for now soonest first
+    ranked = rank_activities(request.user, activities)
+    top_activities = [activity for _, activity in ranked[:30]]
     return render(request, "activities/activity_list.html", {
-        "activities": activities,
+        "activities": top_activities,
         "tags": tags,
         "selected_tag": selected_tag,
     })
@@ -49,6 +51,7 @@ def create(request, group_id=None):
                 activity.save()
                 form.save_m2m()
             messages.success(request, "Your activity is live.")
+            update_activity_embedding(activity)
             return redirect("activities:detail", activity_id=activity.pk)
     else:
         form = ActivityForm(group=group)

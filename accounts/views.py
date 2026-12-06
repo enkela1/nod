@@ -3,6 +3,7 @@ from .forms import SignUpForm, DetailsForm, AboutForm, QuestionsForm, LoginForm
 from django.contrib.auth import get_user_model, login, authenticate, logout
 from django.contrib.auth.decorators import login_not_required
 from .models import ONBOARDING_COMPLETE, TagType
+from ranking.services import update_user_embedding
 
 
 @login_not_required
@@ -111,6 +112,7 @@ def onboarding_questions(request):
             user.looking_for_text = form.cleaned_data["looking_for_text"]
             user.onboarding_progress = ONBOARDING_COMPLETE
             user.save(update_fields=["sunday_text", "looking_for_text", "onboarding_progress"])
+            update_user_embedding(user)
             return redirect("accounts:onboarding_complete")
     else:
         form = QuestionsForm(initial={
