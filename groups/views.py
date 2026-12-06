@@ -8,6 +8,7 @@ from accounts.models import Tag
 from chat.services import create_chat_for
 from .forms import GroupForm
 from .models import Group, GroupMember
+from ranking.services import rank_groups, update_group_embedding
 
 
 def group_list(request):
@@ -20,8 +21,10 @@ def group_list(request):
     # only offer tags that at least one group actually uses
     tags = Tag.objects.filter(groups__isnull=False).distinct().order_by("name")
 
+    ranked = rank_groups(request.user, groups)
+    top_groups = [group for _, group in ranked[:30]]
     return render(request, "groups/group_list.html", {
-        "groups": groups,
+        "groups": top_groups,
         "tags": tags,
         "selected_tag": selected_tag,
     })
@@ -61,6 +64,7 @@ def create(request):
                     joined_at=timezone.now()
                 )
                 create_chat_for(group=group)
+            update_group_embedding(group)
             return redirect("groups:detail", group_id=group.pk)
     else:
         form = GroupForm()
