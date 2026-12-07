@@ -2,8 +2,9 @@
 {% load static %}
 {% block title %}{{ group.name }} · Nod{% endblock %}
 {# Figma: "Group page", "Group page · member" and "Group page · admin" #}
+{% block account_header %}{% endblock %}
 {% block content %}
-<a class="back-link" href="{% url 'groups:list' %}"><img src="{% static 'img/back.svg' %}" alt="" width="24" height="24"><span class="visually-hidden">Back to groups</span></a>
+{% include 'nod/detail_nav.html' with back_route='groups:list' back_label='Back to groups' %}
 {% for message in messages %}
     <p class="notice" role="status">{{ message }}</p>
 {% endfor %}

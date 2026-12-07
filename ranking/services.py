@@ -4,8 +4,13 @@ from accounts.models import User
 from .models import Embedding
 from functools import lru_cache
 import hashlib
+import math
+import os
+from pathlib import Path
 
-MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
+WORKER_URL = os.environ.get("NOD_EMBEDDING_URL")
+MODEL_NAME = ("@cf/baai/bge-small-en-v1.5" if WORKER_URL
+              else "sentence-transformers/all-MiniLM-L6-v2")
     
 def build_activity_text(activity: Activity):
     tag_names = activity.tags.order_by("name").values_list("name", flat=True)
@@ -34,6 +39,22 @@ def _get_model():
     return SentenceTransformer(MODEL_NAME)
 
 def embed(text: str) -> list[float]: 
+    if WORKER_URL:
+        import requests
+
+        token = (Path.home() / ".nod-embedding-token").read_text().strip()
+        response = requests.post(WORKER_URL, json={"text": text[:8000]},
+                                 headers={"Authorization": f"Bearer {token}"},
+                                 timeout=30, allow_redirects=False)
+        response.raise_for_status()
+        payload = response.json()
+        vector = payload["vector"]
+        if payload["model"] != MODEL_NAME or len(vector) != 384:
+            raise ValueError("Unexpected embedding model or vector size")
+        norm = math.hypot(*vector)
+        if not math.isfinite(norm) or not norm:
+            raise ValueError("Invalid embedding vector")
+        return [v / norm for v in vector]
     encoder = _get_model()
     return encoder.encode(text, normalize_embeddings=True).tolist()
 
