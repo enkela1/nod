@@ -1,0 +1,10 @@
+{
+  "name": "Nod",
+  "short_name": "Nod",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "icons": [
+    { "src": "img/nod-icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
