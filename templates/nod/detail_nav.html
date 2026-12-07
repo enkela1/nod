@@ -1,0 +1,5 @@
+{% load static %}
+<nav class="discover-heading-row" aria-label="Page navigation">
+    <a href="{% url back_route %}"><img src="{% static 'img/back.svg' %}" alt="{{ back_label }}" width="24" height="24"></a>
+    {% if user.is_authenticated %}{% include 'nod/profile_link.html' %}{% endif %}
+</nav>

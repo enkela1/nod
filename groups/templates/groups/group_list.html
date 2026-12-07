@@ -7,7 +7,6 @@
 {% include 'nod/discover_tabs.html' with active='groups' %}
 <div class="group-list-heading">
     <h2 class="section-title">Groups for you</h2>
-    <a class="my-groups-link" href="{% url 'groups:my_groups' %}">My groups <span aria-hidden="true">→</span></a>
 </div>
 <div class="card-list">
     {% for group in groups %}

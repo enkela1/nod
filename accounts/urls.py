@@ -4,6 +4,7 @@ from . import views
 app_name = "accounts"
 
 urlpatterns = [
+    path("", views.login_user, name="home"),
     path("profile/", views.profile, name="profile"),
     path('signup/', views.signup, name="signup"),
     path('onboarding/details/', views.onboarding_details, name="onboarding_details"),

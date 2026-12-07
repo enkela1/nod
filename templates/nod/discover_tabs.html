@@ -9,7 +9,7 @@
     <div class="segment-row">
         {# People / Groups switch — Figma "Segmented". #}
         <nav class="segmented" aria-label="Discover categories">
-            <a href="{% url 'activities:list' %}" {% if active == 'people' %}aria-current="page"{% endif %}>What's on</a>
+            <a href="{% url 'activities:list' %}" {% if active == 'people' %}aria-current="page"{% endif %}>Near you</a>
             <a href="{% url 'groups:list' %}" {% if active == 'groups' %}aria-current="page"{% endif %}>Groups</a>
         </nav>
 
