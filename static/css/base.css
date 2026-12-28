@@ -1,26 +1,4 @@
-/* =========================================================================
-   Nod — shared stylesheet
-   Follows the Figma file "Nod – App Mockup", page "V2 – Organized".
-   Linked once in accounts/templates/nod/base.html, so every page gets it.
-
-   How this file is organised:
-     1. Design tokens (colours, fonts, sizes from Figma)
-     2. Base (page, text, links)
-     3. Layout (the phone-width column, page padding)
-     4. Shared components (buttons, form fields, chips, cards, tags, avatars …)
-     5. Screens — one section per Figma screen, in the same order as Figma:
-        Getting started → Discover → Activity → Plans → Chats → Groups → Empty states
-
-   Only things the MVP already has are styled. Parts of the Figma design that
-   are not built yet (friends, inbox, ratings, slider, log in …) are left out.
-   ========================================================================= */
-
-
-/* -------------------------------------------------------------------------
-   1. DESIGN TOKENS
-   Values copied from the Figma variables. Use these everywhere instead of
-   typing a colour again — then a change in one place updates the whole app.
-   ------------------------------------------------------------------------- */
+/* Design tokens */
 :root {
     /* Colours (Figma variable name in brackets) */
     --color-text: #351e1c;            /* text/primary — also the dark buttons */
@@ -50,10 +28,7 @@
     --screen-padding: 24px;           /* left/right space on every screen */
 }
 
-
-/* -------------------------------------------------------------------------
-   2. BASE
-   ------------------------------------------------------------------------- */
+/* Reset and typography */
 *,
 *::before,
 *::after {
@@ -82,6 +57,7 @@ img {
     display: block;
 }
 
+/* Utilities and focus */
 /* Hides text visually but keeps it for screen readers (used for icon-only buttons). */
 .visually-hidden {
     position: absolute;
@@ -103,11 +79,7 @@ img {
     outline-offset: 2px;
 }
 
-
-/* -------------------------------------------------------------------------
-   3. LAYOUT
-   ------------------------------------------------------------------------- */
-
+/* Page layout */
 /* The phone-width column. On a laptop it sits in the middle of the window. */
 .app {
     display: flex;
@@ -118,6 +90,7 @@ img {
     margin: 0 auto;
 }
 
+/* Account and profile navigation */
 .account-bar {
     align-self: stretch;
     justify-content: flex-end;
@@ -184,6 +157,7 @@ img {
     line-height: 1;
 }
 
+/* Screen layout */
 /* The page content. Grows so the tab bar is always at the bottom. */
 .screen {
     flex: 1;
@@ -198,12 +172,7 @@ img {
     justify-content: center;
 }
 
-
-/* -------------------------------------------------------------------------
-   4. SHARED COMPONENTS
-   ------------------------------------------------------------------------- */
-
-/* ---- Buttons — Figma "Button/Dark" ----------------------------------- */
+/* Buttons and links */
 .btn {
     display: inline-flex;
     align-items: center;
@@ -316,8 +285,7 @@ img {
     margin: 0;
 }
 
-/* ---- Page headings --------------------------------------------------- */
-
+/* Page headings */
 /* Big serif title at the top of tab screens ("Plans", "Chats"). */
 .page-title {
     font-family: var(--font-serif);
@@ -343,12 +311,6 @@ img {
     justify-content: space-between;
     gap: 12px;
     flex-wrap: wrap;
-}
-
-.my-groups-link {
-    font-size: 13px;
-    font-weight: 600;
-    text-decoration: underline;
 }
 
 .section-title {
@@ -377,6 +339,7 @@ img {
     line-height: 22px;
 }
 
+/* Notices */
 /* Status message from Django's messages framework ("Request sent" etc.). */
 .notice {
     padding: 12px 16px;
@@ -386,7 +349,7 @@ img {
     font-weight: 600;
 }
 
-/* ---- Forms — Figma "Input/Polished", "Text area/Polished" ----------- */
+/* Forms and fields */
 .form {
     display: flex;
     flex-direction: column;
@@ -484,36 +447,7 @@ legend.field-label {
     font-weight: 500;
 }
 
-/* Two fields side by side (age range). */
-.field-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-}
-
-/* A group of fields with a serif title ("Optional" on Your details). */
-.form-group {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    margin: 6px 0 0;
-    padding: 0;
-    border: 0;
-}
-
-.form-group-title {
-    margin-bottom: 12px;
-    padding: 0;
-    font-family: var(--font-serif);
-    font-size: 18px;
-    font-weight: 600;
-}
-
-.form-group-title--question {
-    font-family: var(--font-sans);
-    font-size: 16px;
-}
-
+/* Sticky form footer */
 /* The submit button sticks to the bottom of the screen while you scroll,
    like the fixed footer in Figma. */
 .form-footer {
@@ -524,7 +458,7 @@ legend.field-label {
     background: var(--color-bg);
 }
 
-/* ---- Chips — Figma "Chip/Polished" ---------------------------------- */
+/* Choice chips */
 /* Django draws checkbox/radio choices as:
      <div id="id_tags"> <div><label><input type="checkbox"> Running</label></div> … </div>
    The outer <div> becomes a wrapping row, every <label> becomes a pill. */
@@ -576,71 +510,7 @@ legend.field-label {
     outline-offset: 2px;
 }
 
-/* ---- Tag categories — About you, "Interests & hobbies" --------------
-   accounts/widgets/tag_checkboxes.html puts the chips of one category in
-   <fieldset class="tag-category"> with a small heading ("Sports", "Culture" …).
-   Figma shows one long list; the headings use the same look as .field-label. */
-.field--choices > div:has(> .tag-category) {
-    row-gap: 18px;
-}
-
-.tag-category {
-    flex-basis: 100%;   /* every category starts on its own line */
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-}
-
-.tag-category-title {
-    margin-bottom: 8px;
-    padding: 0;
-    color: var(--color-text-secondary);
-    font-size: 13px;
-    font-weight: 500;
-}
-
-.tag-category-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
-/* ---- Checkbox — Figma "Terms" checkbox (square, dark when ticked) --- */
-.checkbox {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    color: var(--color-text-secondary);
-    font-size: 13px;
-    line-height: 19px;
-    cursor: pointer;
-}
-
-.checkbox strong {
-    color: var(--color-text);
-    font-weight: 600;
-}
-
-.checkbox input {
-    flex-shrink: 0;
-    appearance: none;
-    width: 22px;
-    height: 22px;
-    margin: 0;
-    border: 1.5px solid var(--color-divider);
-    border-radius: 6px;
-    background: var(--color-surface) center / 14px no-repeat;
-    cursor: pointer;
-}
-
-.checkbox input:checked {
-    border-color: var(--color-text);
-    background-color: var(--color-text);
-    background-image: url("../img/check.svg");
-}
-
-/* ---- Cards — Figma "Activity card/Polished" ------------------------- */
+/* Cards */
 .card-list {
     display: flex;
     flex-direction: column;
@@ -746,7 +616,7 @@ legend.field-label {
     text-align: right;
 }
 
-/* ---- Tags — small pills ("Going ✓", "Hosting", "47 h left") --------- */
+/* Tags */
 .tag {
     display: inline-flex;
     align-items: center;
@@ -767,9 +637,7 @@ legend.field-label {
     color: var(--color-on-dark);
 }
 
-/* ---- Avatars — Figma "Avatar/Illustrated" ---------------------------
-   The MVP has no profile pictures, so we show the first letter instead
-   (like the "IR" group avatars in Figma). */
+/* Avatars */
 .avatar {
     display: grid;
     flex-shrink: 0;
@@ -799,7 +667,7 @@ legend.field-label {
     background: var(--color-divider);
 }
 
-/* ---- Empty states — Figma "8 · Empty states" ------------------------ */
+/* Empty states */
 .empty-state {
     display: flex;
     flex: 1;
@@ -817,18 +685,10 @@ legend.field-label {
     margin-bottom: 4px;
 }
 
-.empty-state-smiley--large {
-    width: 132px;
-}
-
 .empty-state-title {
     font-family: var(--font-serif);
     font-size: 22px;
     font-weight: 600;
-}
-
-.empty-state-title--large {
-    font-size: 32px;
 }
 
 .empty-state-text {
@@ -844,112 +704,12 @@ legend.field-label {
     font-size: 15px;
 }
 
-
-/* =========================================================================
-   5. SCREENS
-   ========================================================================= */
-
-/* -------------------------------------------------------------------------
-   1 · GETTING STARTED
-   ------------------------------------------------------------------------- */
-
-/* --- Welcome · Sign up (accounts/signup.html) --- */
-.intro-logo {
-    width: 142px;
-    height: auto;
-    margin-bottom: 2px;
-}
-
-.intro-title--signup {
-    font-size: 26px;
-    line-height: 33px;
-}
-
-.screen--signup .intro-text {
-    font-size: 14px;
-    line-height: 20px;
-}
-
-.screen--signup .form {
-    gap: 10px;
-}
-
-.screen--login {
-    padding-top: clamp(32px, 8vh, 64px);
-    padding-bottom: max(16px, env(safe-area-inset-bottom));
-    gap: 24px;
-}
-
-.screen--login .intro { gap: 10px; }
-.screen--login .form { flex: 1; }
-.screen--login .btn { margin-top: auto; }
-.login-reset { align-self: flex-start; font-weight: 600; text-decoration: underline; }
-
-/* Date of birth: three dropdowns (day, month, year) in one row,
-   help text and errors on their own line below. */
-.field--date {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 6px 8px;
-}
-
-.field--date select {
-    flex: 1;
-    width: auto;
-    min-width: 0;
-}
-
-.field--date .field-help,
-.field--date .errorlist {
-    flex-basis: 100%;
-    order: 1;
-}
-
-/* --- Progress header (accounts/details.html, about.html, questions.html) ---
-   Figma "Progress header/Polished": three bars, "Step 1 of 3" below. */
-.progress {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin-bottom: 10px;
-}
-
-.progress-bars {
-    display: flex;
-    gap: 6px;
-}
-
-.progress-bars span {
-    flex: 1;
-    height: 4px;
-    border-radius: 2px;
-    background: var(--color-divider);
-}
-
-.progress-bars .is-done {
-    background: var(--color-text);
-}
-
-.progress-label {
-    color: var(--color-text-secondary);
-    font-size: 12px;
-    font-weight: 500;
-}
-
-/* --- Your details / About you / Two quick questions ---
-   Uses the shared .intro, .form, .field and chip styles above. Only extra: */
+/* Question labels */
 .field--question legend.field-label {
     margin-bottom: 10px;
 }
 
-/* --- Nodding… / Onboarding complete (accounts/onboarding_complete.html) ---
-   Uses .empty-state with the large smiley and title. */
-
-
-/* -------------------------------------------------------------------------
-   2 · DISCOVER  (activities/activity_list.html, groups/group_list.html,
-                  header in nod/discover_tabs.html)
-   ------------------------------------------------------------------------- */
+/* Discover tabs and filters */
 .discover-header {
     display: flex;
     flex-direction: column;
@@ -1027,11 +787,7 @@ legend.field-label {
     background: var(--color-divider);
 }
 
-
-/* -------------------------------------------------------------------------
-   3 · ACTIVITY DETAILS  (activities/activity_detail.html)
-   Also used by the Group page (section 7) for the header and "about" card.
-   ------------------------------------------------------------------------- */
+/* Activity and group details */
 .detail-header {
     display: flex;
     flex-direction: column;
@@ -1074,24 +830,7 @@ legend.field-label {
     white-space: pre-line;   /* keeps line breaks the host typed */
 }
 
-/* Host row: avatar + name. */
-.person-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.person-row-name {
-    display: block;
-    font-size: 15px;
-    font-weight: 600;
-}
-
-.person-row-info {
-    color: var(--color-text-secondary);
-    font-size: 13px;
-}
-
+/* Attendees and members */
 /* "Who's going" / members list: avatar + name per line. */
 .people-list {
     display: flex;
@@ -1108,7 +847,7 @@ legend.field-label {
     font-size: 14px;
 }
 
-/* Everything at the bottom: requests, join / leave / cancel, open chat. */
+/* Detail actions */
 .detail-actions {
     display: flex;
     flex-direction: column;
@@ -1116,311 +855,12 @@ legend.field-label {
     margin-top: 12px;
 }
 
-/* One join request — Figma "Requests (inbox)". */
-.request-card {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 14px 16px;
-    border-radius: 20px;
-    background: var(--color-card);
-    font-size: 14px;
-}
-
-/* "You're going ✓ · 4 of 5 spots taken" */
-.status-line {
-    font-size: 13px;
-    color: var(--color-text-secondary);
-    text-align: center;
-}
-
-.status-line strong {
-    color: var(--color-text);
-}
-
-/* Aqua box for "Waiting for Anna" / "The host can't take you" — like Figma "Request sent". */
-.status-card {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 16px;
-    border-radius: 20px;
-    background: var(--color-aqua);
-    font-size: 15px;
-    font-weight: 600;
-}
-
-/* Confirm boxes (Cancel activity, Leave activity) and the Ask to join note.
-   They are <details>: click the summary and the box opens below it. */
-.confirm summary,
-.ask summary {
-    list-style: none;
-    cursor: pointer;
-}
-
-.confirm summary::-webkit-details-marker,
-.ask summary::-webkit-details-marker {
-    display: none;
-}
-
-.confirm-box {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    margin-top: 12px;
-    padding: 18px;
-    border: 1px solid var(--color-divider);
-    border-radius: 20px;
-    background: var(--color-surface);
-    font-size: 14px;
-}
-
-.confirm-title {
-    font-family: var(--font-serif);
-    font-size: 20px;
-    font-weight: 600;
-}
-
-/* When the Ask to join box is open, the summary button is not needed. */
-.ask[open] > summary {
-    display: none;
-}
-
-.ask .confirm-box {
-    margin-top: 0;
-}
-
-
-/* -------------------------------------------------------------------------
-   4 · PLANS  (activities/plans.html)
-   Uses the activity cards; the status ("Hosting", "Going ✓") is a tag in the
-   card's top row. Waiting requests get a "Cancel" link under the card.
-   ------------------------------------------------------------------------- */
-.waiting {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
-.waiting .card {
-    background: transparent;
-    border: 1px solid var(--color-divider);   /* outlined like Figma "Waiting" rows */
-}
-
-.waiting-cancel {
-    align-self: flex-end;
-    padding-right: 8px;
-}
-
-
-/* -------------------------------------------------------------------------
-   5 · CHATS
-   ------------------------------------------------------------------------- */
-
-/* --- Chats list (chat/list.html) — Figma "Chats" --- */
-.chat-list {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    margin: 0 -12px;      /* rows are a bit wider than the page text, like in Figma */
-}
-
-.chat-row {
-    position: relative;   /* for the full-row link */
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 14px 12px;
-    border-bottom: 1px solid var(--color-divider);
-}
-
-.chat-row-text {
-    flex: 1;
-    min-width: 0;
-}
-
-.chat-row-name {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 2px 6px;
-    font-size: 15px;
-    font-weight: 600;
-}
-
-.chat-row-kind {        /* small "ACTIVITY" / "GROUP" label */
-    color: var(--color-text-secondary);
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-}
-
-.chat-row-meta {
-    color: var(--color-text-secondary);
-    font-size: 12px;
-}
-
-/* --- Chat room (chat/room.html) — Figma "Chat · after saying hi" --- */
-.screen--chat {
-    gap: 0;
-    padding: 0;
-}
-
-.chat-header {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 20px 16px 12px;
-    border-bottom: 1px solid var(--color-divider);
-}
-
-.chat-header-title {
-    font-size: 16px;
-    font-weight: 600;
-}
-
-.chat-header-meta {
-    color: var(--color-text-secondary);
-    font-size: 12px;
-}
-
-/* Pinned plan under the header. */
-.pinned-plan {
-    margin: 12px 16px 0;
-    padding: 14px 16px;
-    border-radius: 16px;
-    background: var(--color-card);
-}
-
-.pinned-plan-label {
-    color: var(--color-text-secondary);
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-}
-
-.pinned-plan-text {
-    margin-top: 4px;
-    font-family: var(--font-serif);
-    font-size: 16px;
-    font-weight: 600;
-    line-height: 1.4;
-}
-
-/* Message list: grows to fill the screen, newest message at the bottom. */
-.messages {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    justify-content: flex-end;
-    gap: 12px;
-    padding: 20px 16px;
-}
-
-.message {
-    display: flex;
-    align-items: flex-end;
-    gap: 8px;
-    max-width: 85%;
-}
-
-.message--me {
-    flex-direction: column;
-    align-items: flex-end;
-    align-self: flex-end;
-    gap: 2px;
-}
-
-.bubble {
-    padding: 10px 14px;
-    border: 1px solid var(--color-divider);
-    border-radius: 18px;
-    background: var(--color-surface);
-    font-size: 15px;
-    line-height: 21px;
-    overflow-wrap: anywhere;
-}
-
-.message--me .bubble {
-    border-color: var(--color-text);
-    background: var(--color-text);
-    color: var(--color-on-dark);
-}
-
-.bubble-name {
-    display: block;
-    color: var(--color-text-secondary);
-    font-size: 12px;
-    font-weight: 600;
-}
-
-.message-time {
-    display: block;
-    padding: 2px 6px 0;
-    color: var(--color-text-secondary);
-    font-size: 11px;
-}
-
-/* Message box stuck to the bottom — Figma "Composer". */
-.composer {
-    position: sticky;
-    bottom: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    padding: 10px 16px 24px;
-    background: var(--color-bg);
-}
-
-.composer input {
-    flex: 1;
-    width: auto;
-    min-height: 46px;
-    border-radius: 23px;
-    font-size: 15px;
-}
-
-.composer-send {
-    display: grid;
-    flex-shrink: 0;
-    place-items: center;
-    width: 46px;
-    height: 46px;
-    border: 0;
-    border-radius: 50%;
-    background: var(--color-text);
-    cursor: pointer;
-}
-
-.composer .errorlist {
-    flex-basis: 100%;
-}
-
-
-/* -------------------------------------------------------------------------
-   6 · HOSTING AN ACTIVITY
-   New activity (activities/activity_form.html) uses the shared form styles.
-   Your activity · host / Requests / Cancel activity are part of section 3.
-   ------------------------------------------------------------------------- */
-
-
-/* -------------------------------------------------------------------------
-   7 · GROUPS
-   Discover · Groups → section 2 + the shared .card.
-   Group page (groups/group_detail.html) → the detail styles from section 3.
-   New group (groups/group_form.html) → the shared form styles.
-   ------------------------------------------------------------------------- */
+/* Group cards on Discover and profile */
 .group-card .card-text {
     margin-top: 2px;
 }
 
-
-/* -------------------------------------------------------------------------
-   TAB BAR — Figma "Tab bar/Polished" (accounts/templates/nod/tab.html)
-   Used on the tab screens: Discover, Plans, Chats.
-   ------------------------------------------------------------------------- */
+/* Bottom navigation */
 .tabbar {
     position: sticky;
     bottom: 0;

@@ -1,5 +1,6 @@
 {% extends 'nod/tab.html' %}
 {% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'activities/activities.css' %}">{% endblock %}
 {% block account_header %}{% endblock %}
 {% block title %}Discover · Nod{% endblock %}
 {# Figma: "Discover · People" (and "Discover · no results" for the empty filter case) #}

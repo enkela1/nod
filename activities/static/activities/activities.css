@@ -1,0 +1,109 @@
+/* Host and requests */
+/* Host row: avatar + name. */
+.person-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.person-row-name {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.person-row-info {
+    color: var(--color-text-secondary);
+    font-size: 13px;
+}
+
+/* One join request — Figma "Requests (inbox)". */
+.request-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 16px;
+    border-radius: 20px;
+    background: var(--color-card);
+    font-size: 14px;
+}
+
+/* "You're going ✓ · 4 of 5 spots taken" */
+.status-line {
+    font-size: 13px;
+    color: var(--color-text-secondary);
+    text-align: center;
+}
+
+.status-line strong {
+    color: var(--color-text);
+}
+
+/* Aqua box for "Waiting for Anna" / "The host can't take you" — like Figma "Request sent". */
+.status-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px;
+    border-radius: 20px;
+    background: var(--color-aqua);
+    font-size: 15px;
+    font-weight: 600;
+}
+
+/* Confirm boxes (Cancel activity, Leave activity) and the Ask to join note.
+   They are <details>: click the summary and the box opens below it. */
+.confirm summary,
+.ask summary {
+    list-style: none;
+    cursor: pointer;
+}
+
+.confirm summary::-webkit-details-marker,
+.ask summary::-webkit-details-marker {
+    display: none;
+}
+
+.confirm-box {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 12px;
+    padding: 18px;
+    border: 1px solid var(--color-divider);
+    border-radius: 20px;
+    background: var(--color-surface);
+    font-size: 14px;
+}
+
+.confirm-title {
+    font-family: var(--font-serif);
+    font-size: 20px;
+    font-weight: 600;
+}
+
+/* When the Ask to join box is open, the summary button is not needed. */
+.ask[open] > summary {
+    display: none;
+}
+
+.ask .confirm-box {
+    margin-top: 0;
+}
+
+/* Plans */
+.waiting {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.waiting .card {
+    background: transparent;
+    border: 1px solid var(--color-divider);   /* outlined like Figma "Waiting" rows */
+}
+
+.waiting-cancel {
+    align-self: flex-end;
+    padding-right: 8px;
+}

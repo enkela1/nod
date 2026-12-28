@@ -1,0 +1,192 @@
+/* Profile */
+.my-groups-link {
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+/* Onboarding form groups */
+/* Two fields side by side (age range). */
+.field-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+/* A group of fields with a serif title ("Optional" on Your details). */
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 6px 0 0;
+    padding: 0;
+    border: 0;
+}
+
+.form-group-title {
+    margin-bottom: 12px;
+    padding: 0;
+    font-family: var(--font-serif);
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.form-group-title--question {
+    font-family: var(--font-sans);
+    font-size: 16px;
+}
+
+/* ---- Tag categories — About you, "Interests & hobbies" --------------
+   accounts/widgets/tag_checkboxes.html puts the chips of one category in
+   <fieldset class="tag-category"> with a small heading ("Sports", "Culture" …).
+   Figma shows one long list; the headings use the same look as .field-label. */
+.field--choices > div:has(> .tag-category) {
+    row-gap: 18px;
+}
+
+.tag-category {
+    flex-basis: 100%;   /* every category starts on its own line */
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.tag-category-title {
+    margin-bottom: 8px;
+    padding: 0;
+    color: var(--color-text-secondary);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.tag-category-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* ---- Checkbox — Figma "Terms" checkbox (square, dark when ticked) --- */
+.checkbox {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    color: var(--color-text-secondary);
+    font-size: 13px;
+    line-height: 19px;
+    cursor: pointer;
+}
+
+.checkbox strong {
+    color: var(--color-text);
+    font-weight: 600;
+}
+
+.checkbox input {
+    flex-shrink: 0;
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    border: 1.5px solid var(--color-divider);
+    border-radius: 6px;
+    background: var(--color-surface) center / 14px no-repeat;
+    cursor: pointer;
+}
+
+.checkbox input:checked {
+    border-color: var(--color-text);
+    background-color: var(--color-text);
+    background-image: url("../img/check.svg");
+}
+
+/* Onboarding complete */
+.empty-state-smiley--large {
+    width: 132px;
+}
+
+.empty-state-title--large {
+    font-size: 32px;
+}
+
+/* Sign up and login */
+.intro-logo {
+    width: 142px;
+    height: auto;
+    margin-bottom: 2px;
+}
+
+.intro-title--signup {
+    font-size: 26px;
+    line-height: 33px;
+}
+
+.screen--signup .intro-text {
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.screen--signup .form {
+    gap: 10px;
+}
+
+.screen--login {
+    padding-top: clamp(32px, 8vh, 64px);
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+    gap: 24px;
+}
+
+.screen--login .intro { gap: 10px; }
+.screen--login .form { flex: 1; }
+.screen--login .btn { margin-top: auto; }
+.login-reset { align-self: flex-start; font-weight: 600; text-decoration: underline; }
+
+/* Date of birth: three dropdowns (day, month, year) in one row,
+   help text and errors on their own line below. */
+.field--date {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+}
+
+.field--date select {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+}
+
+.field--date .field-help,
+.field--date .errorlist {
+    flex-basis: 100%;
+    order: 1;
+}
+
+/* Onboarding progress */
+.progress {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.progress-bars {
+    display: flex;
+    gap: 6px;
+}
+
+.progress-bars span {
+    flex: 1;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--color-divider);
+}
+
+.progress-bars .is-done {
+    background: var(--color-text);
+}
+
+.progress-label {
+    color: var(--color-text-secondary);
+    font-size: 12px;
+    font-weight: 500;
+}

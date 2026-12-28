@@ -1,5 +1,6 @@
 {% extends 'nod/base.html' %}
 {% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'accounts/accounts.css' %}">{% endblock %}
 {% block title %}Sign up · Nod{% endblock %}
 {# Figma: "Welcome · Sign up" #}
 {% block screen_class %}screen--signup{% endblock %}
@@ -19,7 +20,7 @@
     {% if field.name == 'birthdate' %}
     {% include 'nod/_field.html' with label='Date of birth' help='You must be 18 or older to use Nod.' extra_class='field--date' %}
     {% elif field.name == 'agree_to_terms' %}
-    {# Terms checkbox — Figma "Terms" (custom square checkbox, see .checkbox in nod.css). #}
+    {# Terms checkbox — Figma "Terms" (custom square checkbox, see .checkbox in accounts.css). #}
     <div class="field">
         <label class="checkbox">{{ field }} <span>I accept the <strong>Terms &amp; Conditions</strong> and
                 <strong>Privacy Policy</strong>, including the no-harassment rules.</span></label>

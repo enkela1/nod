@@ -1,4 +1,6 @@
 {% extends 'nod/base.html' %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'accounts/accounts.css' %}">{% endblock %}
 {% block title %}Two quick questions · Nod{% endblock %}
 {# Figma: "Two quick questions" (onboarding step 3) #}
 {% block content %}

@@ -4,7 +4,7 @@ Based on Django's own checkbox template (django/forms/widgets/multiple_input.htm
 look exactly like before: <div><label><input> Running</label></div>.
 A category becomes its own <fieldset> with the category name as <legend> ("Sports", "Food & drinks" …),
 so screen readers read "Interests & hobbies, Sports, Running".
-Styles: "Tag categories" in static/css/nod.css.
+Styles: "Tag categories" in accounts/static/accounts/accounts.css.
 {% endcomment %}
 {% with id=widget.attrs.id %}<div{% if id %} id="{{ id }}"{% endif %}{% if widget.attrs.class %} class="{{ widget.attrs.class }}"{% endif %}{% if widget.max_choices is not None %} data-max-choices="{{ widget.max_choices }}"{% endif %}>{% for group, options, index in widget.optgroups %}{% if group %}
   <fieldset class="tag-category"><legend class="tag-category-title">{{ group }}</legend><div class="tag-category-chips">{% endif %}{% for option in options %}<div>

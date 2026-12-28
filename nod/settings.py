@@ -125,7 +125,7 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 
-# Project-wide static files (the shared stylesheet static/css/nod.css and the Figma icons in static/img/).
+# Project-wide static files (the shared stylesheet static/css/base.css and the Figma icons in static/img/).
 # Without this, Django only looks for static files inside each app's own "static" folder.
 STATICFILES_DIRS = [BASE_DIR / 'static']
 
