@@ -3,6 +3,9 @@ from .models import Community
 
 
 class CommunityForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["tags"].queryset = self.fields["tags"].queryset.exclude(type="language")
 
     class Meta:
         model = Community

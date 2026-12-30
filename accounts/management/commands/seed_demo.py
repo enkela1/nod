@@ -5,7 +5,7 @@ Fills the database with demo data: about 100 people, 15 Munich communities, acti
     python manage.py seed_demo --reset    # delete the demo data and create it again (e.g. after rehearsing)
 
 Every demo person has an email ending in @demo.nod and the password "demo1234".
-Log in as "lena" for the live demo.
+Log in as "lena@demo.nod" for the live demo.
 
 The data is the same every time (fixed random seed), so everyone on the team gets the same people,
 communities and activities. Only things created by this script are deleted by --reset.
@@ -31,10 +31,21 @@ DEMO_EMAIL_DOMAIN = "demo.nod"
 PASSWORD = "demo1234"
 NUMBER_OF_EXTRA_PEOPLE = 90  # on top of the 9 named people below
 
-AREAS = [
-    "Schwabing", "Maxvorstadt", "Glockenbachviertel", "Haidhausen", "Sendling",
-    "Neuhausen", "Au", "Giesing", "Bogenhausen", "Westend", "Altstadt", "Lehel",
-]
+MEETING_POINTS = {
+    "Schwabing": ("Münchner Freiheit 1", 48.1612, 11.5865),
+    "Maxvorstadt": ("Königsplatz 1", 48.1458, 11.5656),
+    "Glockenbachviertel": ("Reichenbachbrücke, west end", 48.1269, 11.5781),
+    "Haidhausen": ("Wiener Platz 1", 48.1339, 11.5974),
+    "Sendling": ("Harras, station entrance", 48.1175, 11.5364),
+    "Neuhausen": ("Rotkreuzplatz 1", 48.1528, 11.5332),
+    "Au": ("Mariahilfplatz 1", 48.1249, 11.5837),
+    "Giesing": ("Tegernseer Platz 1", 48.1152, 11.5804),
+    "Bogenhausen": ("Prinzregentenplatz 1", 48.1393, 11.6073),
+    "Westend": ("Schwanthalerhöhe, station entrance", 48.1335, 11.5419),
+    "Altstadt": ("Marienplatz 1", 48.1372, 11.5756),
+    "Lehel": ("St.-Anna-Platz 1", 48.1402, 11.5894),
+}
+AREAS = list(MEETING_POINTS)
 
 SUNDAY_TEXTS = {
     "Running": "A long run along the Isar and a big breakfast afterwards.",
@@ -75,7 +86,7 @@ BIO_TEXTS = [
 
 # The people from the Figma screens. Lena is the demo account.
 CAST = [
-    # username, name, age, gender, area, city context, interests, personality
+    # email prefix, name, age, gender, area, city context, interests, personality
     ("lena", "Lena", 24, Gender.WOMAN, "Schwabing", ["Exchange student"],
      ["Running", "Coffee & brunch", "Language exchange", "Hiking", "Board games", "Climbing"],
      ["Curious", "Outgoing", "Spontaneous"]),
@@ -98,7 +109,7 @@ CAST = [
 ]
 
 COMMUNITIES = [
-    # name, admin username (None = random person), area, interests, max members, description
+    # name, admin key (None = random person), area, interests, max members, description
     ("Isar Morning Runners", "jonas", "Glockenbachviertel", ["Running"], 40,
      "Easy runs every Tuesday at 7:00 from Reichenbachbrücke. All paces welcome, coffee after if you have time."),
     ("Sunday Brunch Club", "lena", "Schwabing", ["Coffee & brunch", "Eating out"], 15,
@@ -200,7 +211,7 @@ def birthdate_for_age(age):
 
 
 class Command(BaseCommand):
-    help = "Fill the database with demo people, communities, activities and chats (log in as lena / demo1234)."
+    help = "Fill the database with demo people, communities, activities and chats (log in as lena@demo.nod / demo1234)."
 
     def add_arguments(self, parser):
         parser.add_argument("--reset", action="store_true", help="Delete the existing demo data first.")
@@ -217,7 +228,10 @@ class Command(BaseCommand):
             if not options["reset"]:
                 raise CommandError("Demo data already exists. Run: python manage.py seed_demo --reset")
             count = demo_users.count()
-            demo_users.delete()  # their communities, activities, chats and messages are deleted with them
+            with transaction.atomic():
+                Activity.objects.filter(created_by__in=demo_users).delete()
+                Community.objects.filter(created_by__in=demo_users).delete()
+                demo_users.delete()
             self.stdout.write(f"Deleted {count} demo people and everything they created.")
 
         self.load_tags()
@@ -234,7 +248,7 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS(
             f"Created {User.objects.filter(email__endswith='@' + DEMO_EMAIL_DOMAIN).count()} people, "
             f"{Community.objects.filter(created_by__email__endswith='@' + DEMO_EMAIL_DOMAIN).count()} communities, "
-            f"{Activity.objects.filter(host__email__endswith='@' + DEMO_EMAIL_DOMAIN).count()} activities and "
+            f"{Activity.objects.filter(created_by__email__endswith='@' + DEMO_EMAIL_DOMAIN).count()} activities and "
             f"{Message.objects.filter(sender__email__endswith='@' + DEMO_EMAIL_DOMAIN).count()} messages."
         ))
 
@@ -244,7 +258,7 @@ class Command(BaseCommand):
             self.stdout.write("Computing embeddings for the ranking (the first time downloads the model)...")
             call_command("reembed")
 
-        self.stdout.write(self.style.SUCCESS(f"Done! Log in as lena / {PASSWORD}"))
+        self.stdout.write(self.style.SUCCESS(f"Done! Log in as {self.lena.email} / {PASSWORD}"))
 
     # ------------------------------------------------------------------ tags
 
@@ -262,11 +276,10 @@ class Command(BaseCommand):
 
     # ---------------------------------------------------------------- people
 
-    def make_person(self, username, name, age, gender, area, city, interests, personality):
+    def make_person(self, key, name, age, gender, area, city, interests, personality):
         main_interest = interests[0]
         user = User.objects.create_user(
-            username=username,
-            email=f"{username}@{DEMO_EMAIL_DOMAIN}",
+            email=f"{key}@{DEMO_EMAIL_DOMAIN}",
             password=PASSWORD,
             name=name,
             birthdate=birthdate_for_age(age),
@@ -276,20 +289,20 @@ class Command(BaseCommand):
                 when=random.choice(["last month", "in September", "this autumn", "a few weeks ago"]),
                 why=city[0].lower() if city else "work",
             ),
-            sunday_text=SUNDAY_TEXTS.get(main_interest, "Exploring a new part of Munich."),
-            looking_for_text=random.choice(LOOKING_FOR_TEXTS),
             min_age_pref=max(18, age - 4),
             max_age_pref=age + 6,
         )
+        user.profile_answers.create(prompt="sunday", answer=SUNDAY_TEXTS.get(main_interest, "Exploring a new part of Munich."))
+        user.profile_answers.create(prompt="looking_for", answer=random.choice(LOOKING_FOR_TEXTS))
         user.tags.set(self.tag_list(city + interests + personality))
         user.area = area  # not saved, only used below to place their activities
         user.interest_names = set(interests)  # remembered so we don't ask the database again and again
-        self.people[username] = user
+        self.people[key] = user
         return user
 
     def create_cast(self):
-        for username, name, age, gender, area, city, interests, personality in CAST:
-            self.make_person(username, name, age, gender, area, city, interests, personality)
+        for person in CAST:
+            self.make_person(*person)
         self.lena = self.people["lena"]
 
     def create_extra_people(self):
@@ -305,9 +318,8 @@ class Command(BaseCommand):
                 first = self.fake.first_name_male()
             else:
                 first = self.fake.first_name()
-            username = f"{slugify(first)}{i + 1}"
             self.make_person(
-                username=username,
+                key=f"{slugify(first)}{i + 1}",
                 name=first,
                 age=random.randint(20, 34),
                 gender=gender,
@@ -332,11 +344,11 @@ class Command(BaseCommand):
 
     def create_communities(self):
         self.communities = {}
-        for name, admin_username, area, interests, max_members, description in COMMUNITIES:
+        for name, admin_key, area, interests, max_members, description in COMMUNITIES:
             fans = self.people_who_like(interests[0], exclude=[self.lena])
-            admin = self.people[admin_username] if admin_username else random.choice(fans)
+            admin = self.people[admin_key] if admin_key else random.choice(fans)
             community = Community.objects.create(
-                name=name, created_by=admin, description=description[:200],
+                name=name, created_by=admin, description=description[:500],
                 max_members=max_members, usual_location=area,
             )
             community.tags.set(self.tag_list(interests))
@@ -364,28 +376,32 @@ class Command(BaseCommand):
 
     def make_activity(self, host, title, description, interests, when, area, capacity,
                       join_mode=Activity.JoinMode.ASK, community=None):
+        address, latitude, longitude = MEETING_POINTS[area]
         activity = Activity.objects.create(
-            host=host, community=community, title=title[:80], description=description[:200], starts_at=when,
+            created_by=host, community=community, title=title[:80], description=description[:200], starts_at=when,
+            ends_at=when + timedelta(hours=2), address=address, latitude=latitude, longitude=longitude,
             area=area, capacity=capacity,
-            join_mode=Activity.JoinMode.OPEN if community else join_mode,
+            join_mode=Activity.JoinMode.MEMBERS if community else join_mode,
         )
         activity.tags.set(self.tag_list(interests))
         return activity  # its chat is created automatically by chat/signals.py
 
     def fill(self, activity, candidates, going=0, waiting=0):
         """Adds people who are going (accepted) and waiting (requested), never more than the free spots."""
-        going = min(going, activity.capacity - 1)
-        candidates = [c for c in candidates if c not in (activity.host, self.lena)]
+        if activity.capacity is not None:
+            going = min(going, activity.spots_left())
+        hosts = list(activity.hosts().values_list("user_id", flat=True))
+        candidates = [c for c in candidates if c.pk not in hosts and c != self.lena]
         random.shuffle(candidates)
         for person in candidates[:going]:
             ActivityParticipant.objects.create(activity=activity, user=person, status=ActivityParticipant.Status.ACCEPTED,
                                                responded_at=timezone.now())
-        if not activity.joins_straight_away():
+        if activity.join_mode == Activity.JoinMode.ASK:
             for person in candidates[going:going + waiting]:
                 ActivityParticipant.objects.create(activity=activity, user=person, note=random.choice(
                     ["Hi! I'm new here and would love to join.", "Sounds fun, count me in if there's space!", ""]))
         chat = Chat.objects.get(activity=activity)
-        talkers = [activity.host.pk] + [p.pk for p in candidates[:going]]
+        talkers = hosts + [p.pk for p in candidates[:going]]
         self.write_messages(chat, talkers, count=random.randint(0, 4))
 
     def create_town_activities(self):

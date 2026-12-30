@@ -62,15 +62,22 @@ def detail(request, community_id):
         "community": community,
         "members": members,
         "is_member": community.has_member(request.user),
+        "can_join": community.join_mode == Community.JoinMode.OPEN and not community.members.filter(
+            user=request.user, status=CommunityMember.Status.REMOVED).exists(),
     })
 
 
 @require_POST
+@transaction.atomic
 def join(request, community_id):
-    community = get_object_or_404(Community, pk=community_id)
+    community = get_object_or_404(Community.objects.select_for_update(), pk=community_id)
 
     if community.has_member(request.user):
         messages.info(request, "You are already a member of this community.")
+    elif community.members.filter(user=request.user, status=CommunityMember.Status.REMOVED).exists():
+        messages.error(request, "You can't rejoin this community.")
+    elif community.join_mode != Community.JoinMode.OPEN:
+        messages.error(request, "This community is not open for direct joining.")
     elif community.is_full():
         messages.error(request, "This community is full.")
     else:
@@ -79,6 +86,7 @@ def join(request, community_id):
             community=community,
             user=request.user,
             defaults={
+                "role": CommunityMember.Role.MEMBER,
                 "status": CommunityMember.Status.ACCEPTED,
                 "joined_at": timezone.now(),
             }

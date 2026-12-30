@@ -6,7 +6,7 @@
 {% block content %}
 <header>
     <div class="discover-heading-row">
-        <h1 class="page-title">{{ user.name|default:user.username }}</h1>
+        <h1 class="page-title">{{ user.name }}</h1>
         {% include 'nod/profile_link.html' %}
     </div>
     <p class="page-subtitle">My profile</p>
@@ -17,17 +17,14 @@
     {% if user.bio %}
         <div class="card-text">{{ user.bio|linebreaksbr }}</div>
     {% endif %}
-    {% if user.sunday_text %}
-        <h3 class="card-title">My ideal Sunday</h3>
-        <p class="card-text">{{ user.sunday_text|linebreaksbr }}</p>
-    {% endif %}
-    {% if user.looking_for_text %}
-        <h3 class="card-title">What I'm looking for</h3>
-        <p class="card-text">{{ user.looking_for_text|linebreaksbr }}</p>
-    {% endif %}
-    {% if not user.bio and not user.sunday_text and not user.looking_for_text %}
+    {% for answer in user.profile_answers.all %}
+        <h3 class="card-title">{{ answer.get_prompt_display }}</h3>
+        <p class="card-text">{{ answer.answer|linebreaksbr }}</p>
+    {% empty %}
+    {% if not user.bio %}
         <p class="card-text">You haven't added a profile description yet.</p>
     {% endif %}
+    {% endfor %}
 </section>
 
 <section class="card" aria-labelledby="profile-tags-heading">

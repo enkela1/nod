@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -7,7 +8,7 @@ from django.utils import timezone
 from accounts.models import Tag, User
 from communities.models import Community, CommunityMember
 from ranking.services import update_activity_embedding
-from .models import Activity, ActivityParticipant
+from .models import Activity, ActivityParticipant, ActivityRating
 
 Status = ActivityParticipant.Status
 
@@ -15,11 +16,12 @@ Status = ActivityParticipant.Status
 class ActivityTests(TestCase):
 
     def setUp(self):
-        self.anna = User.objects.create_user(username="anna", email="anna@example.com", password="pw", name="Anna")
-        self.lena = User.objects.create_user(username="lena", email="lena@example.com", password="pw", name="Lena")
-        self.tom = User.objects.create_user(username="tom", email="tom@example.com", password="pw", name="Tom")
+        self.anna = User.objects.create_user(email="anna@example.com", name="Anna")
+        self.lena = User.objects.create_user(email="lena@example.com", name="Lena")
+        self.tom = User.objects.create_user(email="tom@example.com", name="Tom")
         self.run = Activity.objects.create(
-            host=self.anna, title="Run with Anna", description="Easy 5 km along the Isar",
+            created_by=self.anna, title="Run with Anna", description="Easy 5 km along the Isar",
+            ends_at=timezone.now() + timedelta(days=2, hours=1), address="Bridge",
             starts_at=timezone.now() + timedelta(days=2), area="Maxvorstadt", capacity=3,
         )
 
@@ -29,24 +31,72 @@ class ActivityTests(TestCase):
 
     # creating
 
+    def test_admin_add_reuses_creator_host_row(self):
+        admin = User.objects.create_superuser(email="admin@example.com", name="Admin", password="secret")
+        self.client.force_login(admin)
+        day = (timezone.localdate() + timedelta(days=1)).isoformat()
+        response = self.client.post(reverse("admin:activities_activity_add"), {
+            "created_by": self.anna.pk, "title": "Morning walk", "description": "Walk by the river",
+            "starts_at_0": day, "starts_at_1": "09:00", "ends_at_0": day, "ends_at_1": "10:00",
+            "area": "Isar", "address": "Bridge", "join_mode": "ask", "status": "active",
+            "participants-TOTAL_FORMS": "2", "participants-INITIAL_FORMS": "0",
+            "participants-0-user": self.anna.pk, "participants-0-role": "participant",
+            "participants-0-status": "requested", "participants-0-note": "Bringing coffee",
+            "participants-1-user": self.lena.pk, "participants-1-role": "participant",
+            "participants-1-status": "requested", "_save": "Save",
+        })
+        self.assertRedirects(response, reverse("admin:activities_activity_changelist"))
+        activity = Activity.objects.get(title="Morning walk")
+        self.assertEqual(activity.participants.count(), 2)
+        host = activity.hosts().get()
+        self.assertEqual(host.user, self.anna)
+        self.assertEqual(host.note, "Bringing coffee")
+        self.assertEqual(activity.pending_requests().get().user, self.lena)
+
     def test_create_sets_host(self):
         running = Tag.objects.get(name="Running")
         self.client.force_login(self.lena)
         response = self.client.post(reverse("activities:create"), {
             "title": "Coffee & German practice", "description": "Practise German over coffee",
             "starts_at": (timezone.now() + timedelta(days=1)).strftime("%Y-%m-%dT%H:%M"),
-            "area": "Schwabing", "capacity": 4, "join_mode": "ask", "tags": [running.pk],
+            "ends_at": (timezone.now() + timedelta(days=1, hours=1)).strftime("%Y-%m-%dT%H:%M"),
+            "area": "Schwabing", "address": "Platz 1", "capacity": "", "join_mode": "ask", "tags": [running.pk],
         })
         activity = Activity.objects.get(title="Coffee & German practice")
         self.assertRedirects(response, reverse("activities:detail", args=[activity.pk]))
-        self.assertEqual(activity.host, self.lena)
+        self.assertEqual(activity.created_by, self.lena)
+        self.assertIsNone(activity.capacity)
+        row = activity.participants.get()
+        self.assertEqual((row.user, row.role, row.status), (self.lena, "host", "accepted"))
+        self.assertEqual(activity.going_count(), 1)
+
+    def test_multiple_hosts_and_unlimited_capacity(self):
+        self.run.capacity = None
+        self.run.join_mode = Activity.JoinMode.OPEN
+        self.run.save()
+        self.run.participants.create(user=self.lena, role="host", status="accepted")
+        self.assertTrue(self.run.is_host(self.lena))
+        self.assertEqual(self.run.going_count(), 2)
+        self.client.force_login(self.tom)
+        self.client.post(reverse("activities:join", args=[self.run.pk]))
+        self.assertEqual(self.run.going_count(), 3)
+        self.assertIsNone(self.run.spots_left())
+        self.assertFalse(self.run.is_full())
+
+    def test_one_participation_and_rating_per_user(self):
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            self.run.participants.create(user=self.anna)
+        ActivityRating.objects.create(activity=self.run, user=self.lena, stars=None)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            ActivityRating.objects.create(activity=self.run, user=self.lena, stars=5)
 
     def test_cannot_create_in_the_past(self):
         self.client.force_login(self.lena)
         self.client.post(reverse("activities:create"), {
             "title": "Too late", "description": "x",
             "starts_at": (timezone.now() - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M"),
-            "area": "Schwabing", "capacity": 4, "join_mode": "ask",
+            "ends_at": (timezone.now() - timedelta(hours=23)).strftime("%Y-%m-%dT%H:%M"),
+            "area": "Schwabing", "address": "Platz 1", "capacity": 4, "join_mode": "ask",
         })
         self.assertFalse(Activity.objects.filter(title="Too late").exists())
 
@@ -99,18 +149,38 @@ class ActivityTests(TestCase):
         self.ask(self.lena)
         self.ask(self.tom)
         self.client.force_login(self.anna)
-        for p in ActivityParticipant.objects.all():
+        for p in self.run.pending_requests():
             self.client.post(reverse("activities:respond", args=[self.run.pk, p.pk]), {"decision": "accept"})
-        self.assertEqual(self.run.accepted_participants().count(), 1)
+        self.assertEqual(self.run.accepted_participants().count(), 2)
 
     def test_cancel_request(self):
         self.ask(self.lena)
+        row = self.run.pending_requests().get()
         self.client.post(reverse("activities:cancel_request", args=[self.run.pk]))
-        self.assertFalse(ActivityParticipant.objects.filter(user=self.lena).exists())
+        row.refresh_from_db()
+        self.assertEqual(row.status, Status.WITHDRAWN)
+        self.ask(self.lena, note="Again")
+        row.refresh_from_db()
+        self.assertEqual((row.status, row.note), (Status.REQUESTED, "Again"))
+
+    def test_removed_cannot_ask_or_join(self):
+        row = self.run.participants.create(user=self.lena, status=Status.REMOVED)
+        self.ask(self.lena)
+        self.run.join_mode = Activity.JoinMode.OPEN
+        self.run.save()
+        self.client.post(reverse("activities:join", args=[self.run.pk]))
+        row.refresh_from_db()
+        self.assertEqual(row.status, Status.REMOVED)
 
     def test_host_cannot_ask_own_activity(self):
         self.ask(self.anna)
-        self.assertFalse(ActivityParticipant.objects.exists())
+        self.assertFalse(self.run.pending_requests().exists())
+        for action in ("leave", "cancel_request"):
+            self.client.post(reverse(f"activities:{action}", args=[self.run.pk]))
+            self.assertTrue(self.run.is_host(self.anna))
+        plans = self.client.get(reverse("activities:plans"))
+        self.assertEqual(plans.context["hosting"], [self.run])
+        self.assertEqual(plans.context["going"], [])
 
     # join (open)
 
@@ -150,9 +220,11 @@ class ActivityTests(TestCase):
 
     def test_list_hides_past_and_cancelled(self):
         self.client.force_login(self.lena)
-        Activity.objects.create(host=self.anna, title="Old run", description="x",
+        Activity.objects.create(created_by=self.anna, title="Old run", description="x", address="x",
+                                ends_at=timezone.now() - timedelta(hours=23),
                                 starts_at=timezone.now() - timedelta(days=1), area="x")
-        Activity.objects.create(host=self.anna, title="Called off", description="x",
+        Activity.objects.create(created_by=self.anna, title="Called off", description="x", address="x",
+                                ends_at=timezone.now() + timedelta(hours=25),
                                 starts_at=timezone.now() + timedelta(days=1), area="x",
                                 status=Activity.Status.CANCELLED)
         for activity in Activity.objects.all():
@@ -166,15 +238,16 @@ class ActivityTests(TestCase):
 class CommunityActivityTests(TestCase):
 
     def setUp(self):
-        self.jonas = User.objects.create_user(username="jonas", email="j@example.com", password="pw", name="Jonas")
-        self.lena = User.objects.create_user(username="lena", email="l@example.com", password="pw", name="Lena")
-        self.tom = User.objects.create_user(username="tom", email="t@example.com", password="pw", name="Tom")
-        self.community = Community.objects.create(name="Isar Morning Runners", description="Runs", created_by=self.jonas)
+        self.jonas = User.objects.create_user(email="j@example.com", name="Jonas")
+        self.lena = User.objects.create_user(email="l@example.com", name="Lena")
+        self.tom = User.objects.create_user(email="t@example.com", name="Tom")
+        self.community = Community.objects.create(name="Isar Morning Runners", description="Runs", created_by=self.jonas, usual_location="Isar")
         CommunityMember.objects.create(community=self.community, user=self.jonas,
                                    role=CommunityMember.Role.ADMIN, status=CommunityMember.Status.ACCEPTED)
         CommunityMember.objects.create(community=self.community, user=self.lena, status=CommunityMember.Status.ACCEPTED)
         self.intervals = Activity.objects.create(
-            host=self.jonas, community=self.community, title="Thursday intervals", description="Intervals",
+            created_by=self.jonas, community=self.community, title="Thursday intervals", description="Intervals",
+            ends_at=timezone.now() + timedelta(hours=25), address="Bridge", join_mode=Activity.JoinMode.MEMBERS,
             starts_at=timezone.now() + timedelta(days=1), area="Reichenbachbrücke", capacity=10,
         )
 
@@ -188,22 +261,24 @@ class CommunityActivityTests(TestCase):
         self.client.post(reverse("activities:create_for_community", args=[self.community.pk]), {
             "title": "Sunday long run", "description": "15 km",
             "starts_at": (timezone.now() + timedelta(days=3)).strftime("%Y-%m-%dT%H:%M"),
-            "area": "Isar", "capacity": 8,
+            "ends_at": (timezone.now() + timedelta(days=3, hours=1)).strftime("%Y-%m-%dT%H:%M"),
+            "area": "Isar", "address": "Bridge", "capacity": 8,
         })
         activity = Activity.objects.get(title="Sunday long run")
         self.assertEqual(activity.community, self.community)
-        self.assertEqual(activity.join_mode, Activity.JoinMode.OPEN)
+        self.assertEqual(activity.join_mode, Activity.JoinMode.MEMBERS)
 
     def test_member_joins_straight_away(self):
         self.client.force_login(self.lena)
         self.client.post(reverse("activities:join", args=[self.intervals.pk]))
         self.assertTrue(self.intervals.is_going(self.lena))
 
-    def test_non_member_cannot_join_or_ask(self):
+    def test_non_member_must_ask(self):
         self.client.force_login(self.tom)
         self.client.post(reverse("activities:join", args=[self.intervals.pk]))
+        self.assertFalse(self.intervals.is_going(self.tom))
         self.client.post(reverse("activities:ask_to_join", args=[self.intervals.pk]), {"note": "hi"})
-        self.assertFalse(ActivityParticipant.objects.filter(user=self.tom).exists())
+        self.assertEqual(self.intervals.pending_requests().get().user, self.tom)
 
     def test_everyone_can_see_community_activity(self):
         self.client.force_login(self.tom)

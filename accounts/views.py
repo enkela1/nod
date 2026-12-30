@@ -2,7 +2,8 @@ from django.shortcuts import render, redirect
 from .forms import SignUpForm, DetailsForm, AboutForm, QuestionsForm, LoginForm
 from django.contrib.auth import get_user_model, login, authenticate, logout
 from django.contrib.auth.decorators import login_not_required
-from .models import ONBOARDING_COMPLETE, TagType
+from django.db import transaction
+from .models import ONBOARDING_COMPLETE, TagType, ProfileAnswer
 from ranking.services import update_user_embedding
 
 
@@ -13,7 +14,6 @@ def signup(request):
         form = SignUpForm(request.POST)
         if form.is_valid():
             user = User.objects.create_user(
-                username=form.cleaned_data["username"],
                 email=form.cleaned_data["email"],
                 password=form.cleaned_data["password"],
                 name=form.cleaned_data["name"],
@@ -29,19 +29,17 @@ def signup(request):
 
 @login_not_required
 def login_user(request): 
-    User = get_user_model()
     if request.method == "POST": 
         form = LoginForm(request.POST)
         if form.is_valid():
-            username = form.cleaned_data["username"]
             password = form.cleaned_data["password"]
-            user = authenticate(username=username, password=password)
+            user = authenticate(request, email=form.cleaned_data["email"], password=password)
             if user is not None: 
                 login(request, user)
                 return redirect("activities:list")
             else: 
                 form = LoginForm()
-                return render(request, "accounts/login.html", {"form": form, "error_message": "Your password or username is incorrect"})
+                return render(request, "accounts/login.html", {"form": form, "error_message": "Your password or email is incorrect"})
     else: 
         form = LoginForm()   
     return render(request, "accounts/login.html", {"form": form})         
@@ -115,17 +113,18 @@ def onboarding_questions(request):
     if request.method == "POST":
         form = QuestionsForm(request.POST)
         if form.is_valid():
-            user.sunday_text = form.cleaned_data["sunday_text"]
-            user.looking_for_text = form.cleaned_data["looking_for_text"]
-            user.onboarding_progress = ONBOARDING_COMPLETE
-            user.save(update_fields=["sunday_text", "looking_for_text", "onboarding_progress"])
+            with transaction.atomic():
+                user.profile_answers.all().delete()
+                ProfileAnswer.objects.bulk_create([
+                    ProfileAnswer(user=user, prompt=prompt, answer=answer)
+                    for prompt, answer in form.cleaned_data.items() if answer
+                ])
+                user.onboarding_progress = ONBOARDING_COMPLETE
+                user.save(update_fields=["onboarding_progress"])
             update_user_embedding(user)
             return redirect("accounts:onboarding_complete")
     else:
-        form = QuestionsForm(initial={
-            "sunday_text": user.sunday_text,
-            "looking_for_text": user.looking_for_text,
-        })
+        form = QuestionsForm(initial=dict(user.profile_answers.values_list("prompt", "answer")))
     return render(request, "accounts/questions.html", {"form": form})
 
 

@@ -35,7 +35,7 @@
 <h2 class="section-label">Members ({{ members|length }}{% if community.max_members %}/{{ community.max_members }}{% endif %})</h2>
 <ul class="people-list">
     {% for member in members %}
-        {% with person=member.user.name|default:member.user.username %}
+        {% with person=member.user.name %}
         <li>
             <span class="avatar avatar--small" aria-hidden="true">{{ person|first|upper }}</span>
             {{ person }}
@@ -48,7 +48,7 @@
 <div class="detail-actions">
 {% if is_member %}
     {% if community.chat %}<a class="btn btn--primary btn--block" href="{% url 'chat:chats_room' community.chat.pk %}">Open community chat</a>{% endif %}
-{% elif user.is_authenticated %}
+{% elif can_join %}
     <form action="{% url 'communities:join' community.pk %}" method="post">
         {% csrf_token %}
         <button class="btn btn--primary btn--block">Join community</button>

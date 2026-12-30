@@ -3,16 +3,23 @@ from django.db import models
 
 
 class Community(models.Model):
+    class JoinMode(models.TextChoices):
+        OPEN = "open", "Open"
+        ASK = "ask", "Ask"
+
     name = models.CharField(max_length=80)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
+        on_delete=models.SET_NULL, null=True, blank=True,
         related_name="created_communities"
     )
-    description = models.TextField(max_length=200)
+    description = models.TextField(max_length=500)
     max_members = models.PositiveIntegerField(null=True, blank=True)
-    usual_location = models.CharField(max_length=100, blank=True)
-    tags = models.ManyToManyField("accounts.Tag", blank=True, related_name="communities")
+    usual_location = models.CharField(max_length=100)
+    join_mode = models.CharField(max_length=10, choices=JoinMode.choices, default=JoinMode.OPEN)
+    women_only = models.BooleanField(default=False)
+    deleted_at = models.DateTimeField(null=True, blank=True)
+    tags = models.ManyToManyField("accounts.Tag", related_name="communities")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -53,6 +60,9 @@ class CommunityMember(models.Model):
         REQUESTED = "requested", "Requested"
         ACCEPTED = "accepted", "Accepted"
         DECLINED = "declined", "Declined"
+        LEFT = "left", "Left"
+        REMOVED = "removed", "Removed"
+        WITHDRAWN = "withdrawn", "Withdrawn"
 
     community = models.ForeignKey(Community, on_delete=models.CASCADE, related_name="members")
     user = models.ForeignKey(

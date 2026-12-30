@@ -29,7 +29,8 @@ def build_user_text(user: User):
     tag_names = user.tags.order_by("name").values_list("name", flat=True)
     tags_text = ", ".join(tag_names)
     
-    user_text = f"Perfect Sunday: {user.sunday_text}. Looking For: {user.looking_for_text}. Bio {user.bio}. Tags: {tags_text}"
+    answers = " ".join(f"{a.get_prompt_display()} {a.answer}" for a in user.profile_answers.all())
+    user_text = f"{answers} Bio {user.bio}. Tags: {tags_text}"
 
     return user_text
 
