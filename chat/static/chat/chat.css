@@ -29,7 +29,7 @@
     font-weight: 600;
 }
 
-.chat-row-kind {        /* small "ACTIVITY" / "GROUP" label */
+.chat-row-kind {        /* small "ACTIVITY" / "COMMUNITY" label */
     color: var(--color-text-secondary);
     font-size: 10px;
     font-weight: 700;

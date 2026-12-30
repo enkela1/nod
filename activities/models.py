@@ -19,8 +19,8 @@ class Activity(models.Model):
         related_name="hosted_activities"
     )
 
-    group = models.ForeignKey(
-        "groups.Group",
+    community = models.ForeignKey(
+        "communities.Community",
         on_delete=models.CASCADE,
         null=True,
         blank=True,
@@ -88,7 +88,7 @@ class Activity(models.Model):
     # joining rules:
 
     def joins_straight_away(self):
-        return self.group_id is not None or self.join_mode == self.JoinMode.OPEN
+        return self.community_id is not None or self.join_mode == self.JoinMode.OPEN
 
     def why_cannot_join(self, user):
         """Returns a reason the user can't join or ask, or None if they can."""
@@ -104,8 +104,8 @@ class Activity(models.Model):
             return "You're already going."
         if self.is_full():
             return "This activity is full."
-        if self.group_id and not self.group.has_member(user):
-            return "Only members can join group activities. Ask to join the group to take part."
+        if self.community_id and not self.community.has_member(user):
+            return "Only members can join community activities. Ask to join the community to take part."
         return None
 
 

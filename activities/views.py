@@ -6,7 +6,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from accounts.models import Tag
-from groups.models import Group
+from communities.models import Community
 from .forms import ActivityForm, AskToJoinForm
 from .models import Activity, ActivityParticipant
 from ranking.services import rank_activities, update_activity_embedding
@@ -15,7 +15,7 @@ Status = ActivityParticipant.Status
 
 
 def activity_list(request):
-    activities = Activity.upcoming().select_related("host", "group").prefetch_related("tags")
+    activities = Activity.upcoming().select_related("host", "community").prefetch_related("tags")
     activities = activities.exclude(host=request.user)
     tags = Tag.objects.filter(activities__in=activities).distinct().order_by("name")
 
@@ -32,21 +32,21 @@ def activity_list(request):
     })
 
 
-def create(request, group_id=None):
-    group = None
-    if group_id is not None:
-        group = get_object_or_404(Group, pk=group_id)
-        if not group.is_admin(request.user):
-            raise PermissionDenied("Only the group admin can create group activities.")
+def create(request, community_id=None):
+    community = None
+    if community_id is not None:
+        community = get_object_or_404(Community, pk=community_id)
+        if not community.is_admin(request.user):
+            raise PermissionDenied("Only the community admin can create community activities.")
 
     if request.method == "POST":
-        form = ActivityForm(request.POST, group=group)
+        form = ActivityForm(request.POST, community=community)
         if form.is_valid():
             with transaction.atomic():
                 activity = form.save(commit=False)
                 activity.host = request.user
-                activity.group = group
-                if group is not None:
+                activity.community = community
+                if community is not None:
                     activity.join_mode = Activity.JoinMode.OPEN
                 activity.save()
                 form.save_m2m()
@@ -54,12 +54,12 @@ def create(request, group_id=None):
             update_activity_embedding(activity)
             return redirect("activities:detail", activity_id=activity.pk)
     else:
-        form = ActivityForm(group=group)
-    return render(request, "activities/activity_form.html", {"form": form, "group": group})
+        form = ActivityForm(community=community)
+    return render(request, "activities/activity_form.html", {"form": form, "community": community})
 
 
 def detail(request, activity_id):
-    activity = get_object_or_404(Activity.objects.select_related("host", "group"), pk=activity_id)
+    activity = get_object_or_404(Activity.objects.select_related("host", "community"), pk=activity_id)
     participation = activity.participation_for(request.user)
     is_host = activity.is_host(request.user)
     return render(request, "activities/activity_detail.html", {
@@ -83,7 +83,7 @@ def _set_participation(activity, user, status, note=""):
 
 @require_POST
 def join(request, activity_id):
-    """'Join': open activities and group activities for members. No request needed."""
+    """'Join': open activities and community activities for members. No request needed."""
     with transaction.atomic():
         # lock the row so two people can't take the last spot at the same time
         activity = get_object_or_404(Activity.objects.select_for_update(), pk=activity_id)
@@ -179,7 +179,7 @@ def cancel_activity(request, activity_id):
 
 def plans(request):
     """Simple version of the Plans tab: hosting, going and waiting for an answer."""
-    upcoming = Activity.upcoming().select_related("host", "group")
+    upcoming = Activity.upcoming().select_related("host", "community")
     mine = ActivityParticipant.objects.filter(
         user=request.user, activity__in=upcoming
     ).select_related("activity", "activity__host")

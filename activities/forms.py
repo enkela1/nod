@@ -28,13 +28,13 @@ class ActivityForm(forms.ModelForm):
             "join_mode": forms.RadioSelect,
         }
 
-    def __init__(self, *args, group=None, **kwargs):
+    def __init__(self, *args, community=None, **kwargs):
         super().__init__(*args, **kwargs)
-        self.group = group
-        # same as group creation: only interest tags as categories
+        self.community = community
+        # same as community creation: only interest tags as categories
         self.fields["tags"].queryset = Tag.objects.filter(type=TagType.INTEREST).order_by("name")
-        if group is not None:
-            # group activities: members always join straight away, so no choice here
+        if community is not None:
+            # community activities: members always join straight away, so no choice here
             del self.fields["join_mode"]
 
     def clean_starts_at(self):

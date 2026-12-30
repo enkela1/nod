@@ -85,7 +85,7 @@ def add_tags(apps, schema_editor):
 
 
 def remove_tags(apps, schema_editor):
-    # Used by "migrate accounts 0010" to undo this migration.
+    # Used by "migrate accounts 0001" to undo this migration.
     Tag = apps.get_model("accounts", "Tag")
     TagCategory = apps.get_model("accounts", "TagCategory")
     TagLimit = apps.get_model("accounts", "TagLimit")
@@ -100,7 +100,7 @@ def remove_tags(apps, schema_editor):
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("accounts", "0010_tag_categories_and_limits"),
+        ("accounts", "0001_initial"),
     ]
 
     operations = [

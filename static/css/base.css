@@ -7,7 +7,7 @@
     --color-on-dark: #f5f5ec;         /* bg/app — light text on dark buttons */
     --color-surface: #ffffff;         /* bg/surface — inputs, chips, chat bubbles */
     --color-card: #eeeae2;            /* v2/card — cards, round icon buttons */
-    --color-track: #e9e5dc;           /* v2/track — background of the People/Groups switch */
+    --color-track: #e9e5dc;           /* v2/track — background of the People/Communities switch */
     --color-divider: #dcd5c8;         /* v2/divider — borders and lines */
     --color-aqua: #a0c9cb;            /* brand/aqua — highlight cards and tags */
     --color-aqua-dark: #6fa5a8;       /* brand/aqua-dark — the smile, small accents */
@@ -304,8 +304,8 @@ img {
     text-transform: uppercase;
 }
 
-/* Bold sans heading above a list ("Meet new people", "Groups for you"). */
-.group-list-heading {
+/* Bold sans heading above a list ("Meet new people", "Communities for you"). */
+.community-list-heading {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
@@ -319,7 +319,7 @@ img {
     font-weight: 600;
 }
 
-/* Title + intro text at the top of a form screen (sign up, onboarding, new activity, new group). */
+/* Title + intro text at the top of a form screen (sign up, onboarding, new activity, new community). */
 .intro {
     display: flex;
     flex-direction: column;
@@ -662,7 +662,7 @@ legend.field-label {
     font-size: 17px;
 }
 
-.avatar--group {             /* groups get a rounded square */
+.avatar--community {             /* communities get a rounded square */
     border-radius: 14px;
     background: var(--color-divider);
 }
@@ -722,7 +722,7 @@ legend.field-label {
     height: auto;
 }
 
-/* Row with the People/Groups switch and the filters button.
+/* Row with the People/Communities switch and the filters button.
    position: relative so the filters panel can open right below it. */
 .segment-row {
     position: relative;
@@ -731,7 +731,7 @@ legend.field-label {
     align-items: stretch;
 }
 
-/* People / Groups switch — Figma "Segmented". */
+/* People / Communities switch — Figma "Segmented". */
 .segmented {
     display: flex;
     flex: 1;
@@ -787,7 +787,7 @@ legend.field-label {
     background: var(--color-divider);
 }
 
-/* Activity and group details */
+/* Activity and community details */
 .detail-header {
     display: flex;
     flex-direction: column;
@@ -855,8 +855,8 @@ legend.field-label {
     margin-top: 12px;
 }
 
-/* Group cards on Discover and profile */
-.group-card .card-text {
+/* Community cards on Discover and profile */
+.community-card .card-text {
     margin-top: 2px;
 }
 

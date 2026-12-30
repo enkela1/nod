@@ -1,11 +1,11 @@
 from django.db import models
-from groups.models import Group
+from communities.models import Community
 from accounts.models import User
 
 # Create your models here.
 class Chat(models.Model):
-    group = models.OneToOneField(
-        Group, 
+    community = models.OneToOneField(
+        Community,
         on_delete=models.CASCADE,
         null=True, blank=True,
     )
@@ -16,13 +16,13 @@ class Chat(models.Model):
 
     class Meta:
         constraints = [models.CheckConstraint(
-            condition=(models.Q(group__isnull=False, activity__isnull=True) |
-                       models.Q(group__isnull=True, activity__isnull=False)),
+            condition=(models.Q(community__isnull=False, activity__isnull=True) |
+                       models.Q(community__isnull=True, activity__isnull=False)),
             name='chat_has_one_owner',
         )]
 
     def __str__(self):
-        return f'Activity: {self.activity.title}' if self.activity_id else f'Group: {self.group.name}'
+        return f'Activity: {self.activity.title}' if self.activity_id else f'Community: {self.community.name}'
 
 
 class Message(models.Model): 

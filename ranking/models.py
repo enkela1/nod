@@ -2,7 +2,7 @@ from django.db import models
 from django.db.models import Q
 from django.conf import settings
 from activities.models import Activity
-from groups.models import Group
+from communities.models import Community
 
 # Create your models here.
 class Embedding(models.Model): 
@@ -16,8 +16,8 @@ class Embedding(models.Model):
         on_delete=models.CASCADE, 
         null=True, blank=True
     )
-    group = models.OneToOneField(
-        Group, 
+    community = models.OneToOneField(
+        Community,
         on_delete=models.CASCADE, 
         null=True, blank=True
     )
@@ -30,11 +30,11 @@ class Embedding(models.Model):
         constraints = [
             models.CheckConstraint(
                 condition=(
-                    Q(activity__isnull=False, user__isnull=True, group__isnull=True)
+                    Q(activity__isnull=False, user__isnull=True, community__isnull=True)
                     |
-                    Q(activity__isnull=True, user__isnull=False, group__isnull=True)
+                    Q(activity__isnull=True, user__isnull=False, community__isnull=True)
                     |
-                    Q(activity__isnull=True, user__isnull=True, group__isnull=False)
+                    Q(activity__isnull=True, user__isnull=True, community__isnull=False)
                 ), 
                 name="exactly_one_embedding_owner"
             )

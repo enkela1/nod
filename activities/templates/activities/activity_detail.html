@@ -30,7 +30,7 @@
     <span class="avatar" aria-hidden="true">{{ host_name|first|upper }}</span>
     <p>
         <strong class="person-row-name">{{ host_name }}</strong>
-        {% if activity.group %}<span class="person-row-info">in <a class="link" href="{% url 'groups:detail' activity.group.pk %}">{{ activity.group.name }}</a></span>{% endif %}
+        {% if activity.community %}<span class="person-row-info">in <a class="link" href="{% url 'communities:detail' activity.community.pk %}">{{ activity.community.name }}</a></span>{% endif %}
     </p>
 </div>
 {% endwith %}
@@ -104,8 +104,8 @@
 
 {% elif blocked_reason %}
     <p class="status-card">{{ blocked_reason }}</p>
-    {% if activity.group and user.is_authenticated %}
-        <a class="btn btn--primary btn--block" href="{% url 'groups:detail' activity.group.pk %}">Go to the group</a>
+    {% if activity.community and user.is_authenticated %}
+        <a class="btn btn--primary btn--block" href="{% url 'communities:detail' activity.community.pk %}">Go to the community</a>
     {% endif %}
 
 {% elif activity.joins_straight_away %}

@@ -1,5 +1,5 @@
 from activities.models import Activity 
-from groups.models import Group
+from communities.models import Community
 from accounts.models import User
 from .models import Embedding
 from functools import lru_cache
@@ -18,11 +18,11 @@ def build_activity_text(activity: Activity):
 
     return f"{tags_text} Description: {activity.description} Title: {activity.title}"
 
-def build_group_text(group: Group): 
-    tag_names = group.tags.order_by("name").values_list("name", flat=True)
+def build_community_text(community: Community):
+    tag_names = community.tags.order_by("name").values_list("name", flat=True)
     tags_text = ", ".join(tag_names)
 
-    return f"{tags_text} Description: {group.description} Title: {group.name}"
+    return f"{tags_text} Description: {community.description} Title: {community.name}"
 
 
 def build_user_text(user: User): 
@@ -92,15 +92,15 @@ def update_user_embedding(user: User, *, force=False):
     return embedding
 
 
-def update_group_embedding(group: Group, *, force=False): 
-    text = build_group_text(group)
+def update_community_embedding(community: Community, *, force=False):
+    text = build_community_text(community)
     source_hash = hashlib.sha256(text.encode("utf-8")).hexdigest()
-    old_embedding = Embedding.objects.filter(group=group).first()
+    old_embedding = Embedding.objects.filter(community=community).first()
     if(not force and old_embedding is not None 
            and old_embedding.source_hash == source_hash
            and old_embedding.model_name == MODEL_NAME): 
             return old_embedding
-    embedding = old_embedding if old_embedding is not None else Embedding(group=group)
+    embedding = old_embedding if old_embedding is not None else Embedding(community=community)
     embedding.vector = embed(text)
     embedding.source_hash = source_hash 
     embedding.model_name = MODEL_NAME
@@ -131,7 +131,7 @@ def rank_activities(user, queryset):
     return _rank_by_embedding(user, queryset)
 
 
-def rank_groups(user, queryset):
+def rank_communities(user, queryset):
     return _rank_by_embedding(user, queryset)
 
 
