@@ -1,5 +1,5 @@
 """
-Fills the database with demo data: about 100 people, 15 Munich groups, activities and chats.
+Fills the database with demo data: about 100 people, 15 Munich communities, activities and chats.
 
     python manage.py seed_demo            # first time
     python manage.py seed_demo --reset    # delete the demo data and create it again (e.g. after rehearsing)
@@ -8,7 +8,7 @@ Every demo person has an email ending in @demo.nod and the password "demo1234".
 Log in as "lena" for the live demo.
 
 The data is the same every time (fixed random seed), so everyone on the team gets the same people,
-groups and activities. Only things created by this script are deleted by --reset.
+communities and activities. Only things created by this script are deleted by --reset.
 """
 
 import random
@@ -25,7 +25,7 @@ from accounts.models import ONBOARDING_COMPLETE, Gender, Tag, TagType, User
 from activities.models import Activity, ActivityParticipant
 from chat.models import Chat, Message
 from chat.services import create_chat_for
-from groups.models import Group, GroupMember
+from communities.models import Community, CommunityMember
 
 DEMO_EMAIL_DOMAIN = "demo.nod"
 PASSWORD = "demo1234"
@@ -53,17 +53,17 @@ SUNDAY_TEXTS = {
     "Reading": "A book in the Englischer Garten when the weather is good.",
     "Language exchange": "Practising German over coffee with new people.",
     "Nightlife": "Sleeping in after a night out.",
-    "Board games": "Board games and snacks with a small group.",
+    "Board games": "Board games and snacks with a small community.",
     "Video games": "Gaming with friends and ordering food.",
 }
 
 LOOKING_FOR_TEXTS = [
     "People to do things with on weekends.",
     "Friends who are also new to Munich.",
-    "A regular group for my hobbies.",
+    "A regular community for my hobbies.",
     "Someone to practise German with.",
     "People who like being outdoors.",
-    "A few good friends, not a huge group.",
+    "A few good friends, not a huge community.",
     "People to explore the city with.",
 ]
 
@@ -97,7 +97,7 @@ CAST = [
      ["Running", "Cycling", "Gym & fitness"], ["Energetic", "Organised"]),
 ]
 
-GROUPS = [
+COMMUNITIES = [
     # name, admin username (None = random person), area, interests, max members, description
     ("Isar Morning Runners", "jonas", "Glockenbachviertel", ["Running"], 40,
      "Easy runs every Tuesday at 7:00 from Reichenbachbrücke. All paces welcome, coffee after if you have time."),
@@ -200,7 +200,7 @@ def birthdate_for_age(age):
 
 
 class Command(BaseCommand):
-    help = "Fill the database with demo people, groups, activities and chats (log in as lena / demo1234)."
+    help = "Fill the database with demo people, communities, activities and chats (log in as lena / demo1234)."
 
     def add_arguments(self, parser):
         parser.add_argument("--reset", action="store_true", help="Delete the existing demo data first.")
@@ -217,7 +217,7 @@ class Command(BaseCommand):
             if not options["reset"]:
                 raise CommandError("Demo data already exists. Run: python manage.py seed_demo --reset")
             count = demo_users.count()
-            demo_users.delete()  # their groups, activities, chats and messages are deleted with them
+            demo_users.delete()  # their communities, activities, chats and messages are deleted with them
             self.stdout.write(f"Deleted {count} demo people and everything they created.")
 
         self.load_tags()
@@ -226,14 +226,14 @@ class Command(BaseCommand):
             self.people = {}
             self.create_cast()
             self.create_extra_people()
-            self.create_groups()
+            self.create_communities()
             self.create_town_activities()
-            self.create_group_activities()
+            self.create_community_activities()
             self.create_demo_setup()
 
         self.stdout.write(self.style.SUCCESS(
             f"Created {User.objects.filter(email__endswith='@' + DEMO_EMAIL_DOMAIN).count()} people, "
-            f"{Group.objects.filter(created_by__email__endswith='@' + DEMO_EMAIL_DOMAIN).count()} groups, "
+            f"{Community.objects.filter(created_by__email__endswith='@' + DEMO_EMAIL_DOMAIN).count()} communities, "
             f"{Activity.objects.filter(host__email__endswith='@' + DEMO_EMAIL_DOMAIN).count()} activities and "
             f"{Message.objects.filter(sender__email__endswith='@' + DEMO_EMAIL_DOMAIN).count()} messages."
         ))
@@ -319,55 +319,55 @@ class Command(BaseCommand):
 
     def people_who_like(self, interest_name, exclude=()):
         fans = [p for p in self.people.values() if interest_name in p.interest_names and p not in exclude]
-        # fall back to anyone, so a rare interest never leaves a group or activity empty
+        # fall back to anyone, so a rare interest never leaves a community or activity empty
         return fans or [p for p in self.people.values() if p not in exclude]
 
-    # ---------------------------------------------------------------- groups
+    # ---------------------------------------------------------------- communities
 
-    def add_member(self, group, user, role=GroupMember.Role.MEMBER):
-        GroupMember.objects.get_or_create(
-            group=group, user=user,
-            defaults={"role": role, "status": GroupMember.Status.ACCEPTED, "joined_at": timezone.now()},
+    def add_member(self, community, user, role=CommunityMember.Role.MEMBER):
+        CommunityMember.objects.get_or_create(
+            community=community, user=user,
+            defaults={"role": role, "status": CommunityMember.Status.ACCEPTED, "joined_at": timezone.now()},
         )
 
-    def create_groups(self):
-        self.groups = {}
-        for name, admin_username, area, interests, max_members, description in GROUPS:
+    def create_communities(self):
+        self.communities = {}
+        for name, admin_username, area, interests, max_members, description in COMMUNITIES:
             fans = self.people_who_like(interests[0], exclude=[self.lena])
             admin = self.people[admin_username] if admin_username else random.choice(fans)
-            group = Group.objects.create(
+            community = Community.objects.create(
                 name=name, created_by=admin, description=description[:200],
                 max_members=max_members, usual_location=area,
             )
-            group.tags.set(self.tag_list(interests))
-            self.add_member(group, admin, role=GroupMember.Role.ADMIN)
+            community.tags.set(self.tag_list(interests))
+            self.add_member(community, admin, role=CommunityMember.Role.ADMIN)
 
-            # Lena's own group stays small, like a group someone just started
+            # Lena's own community stays small, like a community someone just started
             size = 3 if admin == self.lena else random.randint(6, min(18, max_members - 2))
             candidates = [p for p in fans if p != admin]
             for member in random.sample(candidates, min(size, len(candidates))):
-                self.add_member(group, member)
+                self.add_member(community, member)
 
-            chat = create_chat_for(group=group)
-            self.write_messages(chat, list(group.accepted_members().values_list("user", flat=True)), count=6)
-            self.groups[name] = group
+            chat = create_chat_for(community=community)
+            self.write_messages(chat, list(community.accepted_members().values_list("user", flat=True)), count=6)
+            self.communities[name] = community
 
-        # Lena is a member of the runners' group, which has a lively chat
-        runners = self.groups["Isar Morning Runners"]
+        # Lena is a member of the runners' community, which has a lively chat
+        runners = self.communities["Isar Morning Runners"]
         self.add_member(runners, self.lena)
         jonas = self.people["jonas"]
-        self.write_messages(Chat.objects.get(group=runners), [jonas.pk, self.lena.pk, jonas.pk, self.lena.pk],
+        self.write_messages(Chat.objects.get(community=runners), [jonas.pk, self.lena.pk, jonas.pk, self.lena.pk],
                             lines=["Welcome Lena! 👋", "Thanks! Excited to join on Tuesday.",
                                    "We meet at the bridge at 7:00 sharp 🏃‍♀️", "Perfect, see you there!"])
 
     # ------------------------------------------------------------ activities
 
     def make_activity(self, host, title, description, interests, when, area, capacity,
-                      join_mode=Activity.JoinMode.ASK, group=None):
+                      join_mode=Activity.JoinMode.ASK, community=None):
         activity = Activity.objects.create(
-            host=host, group=group, title=title[:80], description=description[:200], starts_at=when,
+            host=host, community=community, title=title[:80], description=description[:200], starts_at=when,
             area=area, capacity=capacity,
-            join_mode=Activity.JoinMode.OPEN if group else join_mode,
+            join_mode=Activity.JoinMode.OPEN if community else join_mode,
         )
         activity.tags.set(self.tag_list(interests))
         return activity  # its chat is created automatically by chat/signals.py
@@ -406,8 +406,8 @@ class Command(BaseCommand):
                 self.fill(activity, self.people_who_like(interest), going=random.randint(0, capacity - 2),
                           waiting=random.randint(0, 2))
 
-    def create_group_activities(self):
-        """One upcoming activity in most groups. Only the admin creates them; members join straight away."""
+    def create_community_activities(self):
+        """One upcoming activity in most communities. Only the admin creates them; members join straight away."""
         plans = {
             "Isar Morning Runners": ("Thursday intervals", "Intervals at the Isar, 6 x 800 m. All paces welcome.", 3, 7),
             "Weekend Hikers Munich": ("Hike to Tegernsee", "Train from Hbf at 8:00, about 15 km. Bring lunch.", 5, 8),
@@ -418,14 +418,14 @@ class Command(BaseCommand):
             "Isar Cycling Crew": ("Ride to the Starnberger See", "About 60 km in total. Relaxed pace, swim stop.", 6, 10),
             "Cinema Club Munich": ("Film night at the Museum Lichtspiele", "We pick the film together in the chat.", 3, 20),
         }
-        for group_name, (title, description, days, hour) in plans.items():
-            group = self.groups[group_name]
-            admin = group.created_by
+        for community_name, (title, description, days, hour) in plans.items():
+            community = self.communities[community_name]
+            admin = community.created_by
             activity = self.make_activity(
-                admin, title, description, [t.name for t in group.tags.all()], at(days, hour),
-                area=group.usual_location, capacity=random.randint(8, 15), group=group,
+                admin, title, description, [t.name for t in community.tags.all()], at(days, hour),
+                area=community.usual_location, capacity=random.randint(8, 15), community=community,
             )
-            members = [m.user for m in group.accepted_members().select_related("user")]
+            members = [m.user for m in community.accepted_members().select_related("user")]
             self.fill(activity, members, going=random.randint(2, 6))
 
     # ------------------------------------------------------- the demo setup
@@ -478,13 +478,13 @@ class Command(BaseCommand):
         self.write_messages(Chat.objects.get(activity=games), [lena.pk, p["aiko"].pk],
                             lines=["Hi Aiko, welcome! 🎲", "Hi Lena! Can't wait, I'll bring chips."])
 
-        # 5. Lena's own group (Sunday Brunch Club) gets a brunch so the admin view isn't empty
-        brunch_group = self.groups["Sunday Brunch Club"]
+        # 5. Lena's own community (Sunday Brunch Club) gets a brunch so the admin view isn't empty
+        brunch_community = self.communities["Sunday Brunch Club"]
         brunch = self.make_activity(
             lena, "Brunch in Schwabing", "Brunch at a new café in Schwabing. Everyone pays for themselves, come hungry!",
-            ["Coffee & brunch"], next_weekday(6, 11), "Schwabing", capacity=6, group=brunch_group,
+            ["Coffee & brunch"], next_weekday(6, 11), "Schwabing", capacity=6, community=brunch_community,
         )
-        members = [m.user for m in brunch_group.accepted_members().select_related("user") if m.user != lena]
+        members = [m.user for m in brunch_community.accepted_members().select_related("user") if m.user != lena]
         self.fill(brunch, members, going=2)
 
     # -------------------------------------------------------------- messages

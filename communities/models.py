@@ -2,27 +2,28 @@ from django.conf import settings
 from django.db import models
 
 
-class Group(models.Model):
+class Community(models.Model):
     name = models.CharField(max_length=80)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name="created_groups"
+        related_name="created_communities"
     )
     description = models.TextField(max_length=200)
     max_members = models.PositiveIntegerField(null=True, blank=True)
     usual_location = models.CharField(max_length=100, blank=True)
-    tags = models.ManyToManyField("accounts.Tag", blank=True, related_name="groups")
+    tags = models.ManyToManyField("accounts.Tag", blank=True, related_name="communities")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        verbose_name_plural = "communities"
         ordering = ["-created_at"]
 
     def __str__(self):
         return self.name
 
     def accepted_members(self):
-        return self.members.filter(status=GroupMember.Status.ACCEPTED)
+        return self.members.filter(status=CommunityMember.Status.ACCEPTED)
 
     def has_member(self, user):
         if not user.is_authenticated:
@@ -32,7 +33,7 @@ class Group(models.Model):
     def is_admin(self, user):
         if not user.is_authenticated:
             return False
-        return self.accepted_members().filter(user=user, role=GroupMember.Role.ADMIN).exists()
+        return self.accepted_members().filter(user=user, role=CommunityMember.Role.ADMIN).exists()
 
     def is_full(self):
         if self.max_members is None:
@@ -42,7 +43,7 @@ class Group(models.Model):
     # TODO: add upcoming_activities() once the Activity model exists in the activities app
 
 
-class GroupMember(models.Model):
+class CommunityMember(models.Model):
 
     class Role(models.TextChoices):
         ADMIN = "admin", "Admin"
@@ -53,11 +54,11 @@ class GroupMember(models.Model):
         ACCEPTED = "accepted", "Accepted"
         DECLINED = "declined", "Declined"
 
-    group = models.ForeignKey(Group, on_delete=models.CASCADE, related_name="members")
+    community = models.ForeignKey(Community, on_delete=models.CASCADE, related_name="members")
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name="group_memberships"
+        related_name="community_memberships"
     )
     role = models.CharField(max_length=10, choices=Role.choices, default=Role.MEMBER)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.REQUESTED)
@@ -67,8 +68,8 @@ class GroupMember(models.Model):
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=["group", "user"], name="unique_group_member")
+            models.UniqueConstraint(fields=["community", "user"], name="unique_community_member")
         ]
 
     def __str__(self):
-        return f"{self.user} in {self.group}"
+        return f"{self.user} in {self.community}"

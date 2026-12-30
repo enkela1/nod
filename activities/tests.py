@@ -5,7 +5,8 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import Tag, User
-from groups.models import Group, GroupMember
+from communities.models import Community, CommunityMember
+from ranking.services import update_activity_embedding
 from .models import Activity, ActivityParticipant
 
 Status = ActivityParticipant.Status
@@ -148,46 +149,49 @@ class ActivityTests(TestCase):
         self.assertFalse(self.run.is_going(self.lena))
 
     def test_list_hides_past_and_cancelled(self):
+        self.client.force_login(self.lena)
         Activity.objects.create(host=self.anna, title="Old run", description="x",
                                 starts_at=timezone.now() - timedelta(days=1), area="x")
         Activity.objects.create(host=self.anna, title="Called off", description="x",
                                 starts_at=timezone.now() + timedelta(days=1), area="x",
                                 status=Activity.Status.CANCELLED)
+        for activity in Activity.objects.all():
+            update_activity_embedding(activity)
         response = self.client.get(reverse("activities:list"))
         self.assertContains(response, "Run with Anna")
         self.assertNotContains(response, "Old run")
         self.assertNotContains(response, "Called off")
 
 
-class GroupActivityTests(TestCase):
+class CommunityActivityTests(TestCase):
 
     def setUp(self):
         self.jonas = User.objects.create_user(username="jonas", email="j@example.com", password="pw", name="Jonas")
         self.lena = User.objects.create_user(username="lena", email="l@example.com", password="pw", name="Lena")
         self.tom = User.objects.create_user(username="tom", email="t@example.com", password="pw", name="Tom")
-        self.group = Group.objects.create(name="Isar Morning Runners", description="Runs", created_by=self.jonas)
-        GroupMember.objects.create(group=self.group, user=self.jonas,
-                                   role=GroupMember.Role.ADMIN, status=GroupMember.Status.ACCEPTED)
-        GroupMember.objects.create(group=self.group, user=self.lena, status=GroupMember.Status.ACCEPTED)
+        self.community = Community.objects.create(name="Isar Morning Runners", description="Runs", created_by=self.jonas)
+        CommunityMember.objects.create(community=self.community, user=self.jonas,
+                                   role=CommunityMember.Role.ADMIN, status=CommunityMember.Status.ACCEPTED)
+        CommunityMember.objects.create(community=self.community, user=self.lena, status=CommunityMember.Status.ACCEPTED)
         self.intervals = Activity.objects.create(
-            host=self.jonas, group=self.group, title="Thursday intervals", description="Intervals",
+            host=self.jonas, community=self.community, title="Thursday intervals", description="Intervals",
             starts_at=timezone.now() + timedelta(days=1), area="Reichenbachbrücke", capacity=10,
         )
 
-    def test_only_admin_creates_group_activities(self):
+    def test_only_admin_creates_community_activities(self):
         self.client.force_login(self.lena)
-        response = self.client.get(reverse("activities:create_for_group", args=[self.group.pk]))
+        response = self.client.get(reverse("activities:create_for_community", args=[self.community.pk]))
         self.assertEqual(response.status_code, 403)
 
-    def test_admin_creates_group_activity_as_join(self):
+    def test_admin_creates_community_activity_as_join(self):
         self.client.force_login(self.jonas)
-        self.client.post(reverse("activities:create_for_group", args=[self.group.pk]), {
+        self.client.post(reverse("activities:create_for_community", args=[self.community.pk]), {
             "title": "Sunday long run", "description": "15 km",
             "starts_at": (timezone.now() + timedelta(days=3)).strftime("%Y-%m-%dT%H:%M"),
             "area": "Isar", "capacity": 8,
         })
         activity = Activity.objects.get(title="Sunday long run")
-        self.assertEqual(activity.group, self.group)
+        self.assertEqual(activity.community, self.community)
         self.assertEqual(activity.join_mode, Activity.JoinMode.OPEN)
 
     def test_member_joins_straight_away(self):
@@ -201,6 +205,8 @@ class GroupActivityTests(TestCase):
         self.client.post(reverse("activities:ask_to_join", args=[self.intervals.pk]), {"note": "hi"})
         self.assertFalse(ActivityParticipant.objects.filter(user=self.tom).exists())
 
-    def test_everyone_can_see_group_activity(self):
+    def test_everyone_can_see_community_activity(self):
+        self.client.force_login(self.tom)
+        update_activity_embedding(self.intervals)
         response = self.client.get(reverse("activities:list"))
         self.assertContains(response, "Thursday intervals")

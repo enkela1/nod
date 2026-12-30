@@ -45,23 +45,23 @@
     {% endfor %}
 </section>
 
-<section aria-labelledby="profile-groups-heading">
-    <div class="group-list-heading">
-        <h2 class="section-title" id="profile-groups-heading">Groups I've created</h2>
-        <a class="my-groups-link" href="{% url 'groups:create' %}">Create a group</a>
+<section aria-labelledby="profile-communities-heading">
+    <div class="community-list-heading">
+        <h2 class="section-title" id="profile-communities-heading">Communities I've created</h2>
+        <a class="my-communities-link" href="{% url 'communities:create' %}">Create a community</a>
     </div>
     <div class="card-list">
-        {% for group in created_groups %}
-        <article class="card group-card">
-            <h3 class="card-title"><a class="card-link" href="{% url 'groups:detail' group.pk %}">{{ group.name }}</a></h3>
+        {% for community in created_communities %}
+        <article class="card community-card">
+            <h3 class="card-title"><a class="card-link" href="{% url 'communities:detail' community.pk %}">{{ community.name }}</a></h3>
             <p class="card-meta">
-                {% if group.usual_location %}{{ group.usual_location }} · {% endif %}
-                {{ group.accepted_members.count }}{% if group.max_members %} of {{ group.max_members }}{% endif %} members
+                {% if community.usual_location %}{{ community.usual_location }} · {% endif %}
+                {{ community.accepted_members.count }}{% if community.max_members %} of {{ community.max_members }}{% endif %} members
             </p>
-            <p class="card-text">{{ group.description }}</p>
+            <p class="card-text">{{ community.description }}</p>
         </article>
         {% empty %}
-        <p class="card-text">You haven't created any groups yet.</p>
+        <p class="card-text">You haven't created any communities yet.</p>
         {% endfor %}
     </div>
 </section>

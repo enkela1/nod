@@ -5,7 +5,7 @@ from datetime import timedelta
 
 from accounts.models import User
 from activities.models import Activity, ActivityParticipant
-from groups.models import Group, GroupMember
+from communities.models import Community, CommunityMember
 from .models import Chat, Message
 
 
@@ -43,17 +43,17 @@ class ActivityChatTests(TestCase):
         self.client.post(reverse('activities:leave', args=[self.activity.pk]))
         self.assert_access(False)
 
-    def test_group_member_gets_activity_chat_only_after_joining(self):
-        group = Group.objects.create(name='Walkers', created_by=self.host)
-        group_chat = Chat.objects.create(group=group)
-        self.activity.group = group
+    def test_community_member_gets_activity_chat_only_after_joining(self):
+        community = Community.objects.create(name='Walkers', created_by=self.host)
+        community_chat = Chat.objects.create(community=community)
+        self.activity.community = community
         self.activity.save()
         self.client.force_login(self.guest)
-        group_send = reverse('chat:send_message', args=[group_chat.pk])
-        self.assertEqual(self.client.post(group_send, {'message': 'Hi'}).status_code, 403)
-        GroupMember.objects.create(group=group, user=self.guest, status=GroupMember.Status.ACCEPTED)
-        self.assertRedirects(self.client.post(group_send, {'message': 'Hi'}),
-                             reverse('chat:chats_room', args=[group_chat.pk]))
+        community_send = reverse('chat:send_message', args=[community_chat.pk])
+        self.assertEqual(self.client.post(community_send, {'message': 'Hi'}).status_code, 403)
+        CommunityMember.objects.create(community=community, user=self.guest, status=CommunityMember.Status.ACCEPTED)
+        self.assertRedirects(self.client.post(community_send, {'message': 'Hi'}),
+                             reverse('chat:chats_room', args=[community_chat.pk]))
         self.assert_access(False)
         self.client.post(reverse('activities:join', args=[self.activity.pk]))
         self.assert_access(True)

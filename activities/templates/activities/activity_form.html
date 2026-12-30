@@ -1,19 +1,19 @@
 {% extends 'nod/base.html' %}
 {% load static %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'activities/activities.css' %}">{% endblock %}
-{% block title %}New {% if group %}group {% endif %}activity · Nod{% endblock %}
-{# Figma: "New activity" and "New group activity" #}
+{% block title %}New {% if community %}community {% endif %}activity · Nod{% endblock %}
+{# Figma: "New activity" and "New community activity" #}
 {% block content %}
-{% if group %}
-    <a class="back-link" href="{% url 'groups:detail' group.pk %}"><img src="{% static 'img/back.svg' %}" alt="" width="24" height="24"><span class="visually-hidden">Back to group</span></a>
+{% if community %}
+    <a class="back-link" href="{% url 'communities:detail' community.pk %}"><img src="{% static 'img/back.svg' %}" alt="" width="24" height="24"><span class="visually-hidden">Back to community</span></a>
 {% else %}
     <a class="back-link" href="{% url 'activities:list' %}"><img src="{% static 'img/back.svg' %}" alt="" width="24" height="24"><span class="visually-hidden">Back to Discover</span></a>
 {% endif %}
 
 <header class="intro">
-    <h1 class="intro-title">{% if group %}New group activity{% else %}New activity{% endif %}</h1>
-    {% if group %}
-        <p class="intro-text">For {{ group.name }}. Everyone can see it, only members can join.</p>
+    <h1 class="intro-title">{% if community %}New community activity{% else %}New activity{% endif %}</h1>
+    {% if community %}
+        <p class="intro-text">For {{ community.name }}. Everyone can see it, only members can join.</p>
     {% else %}
         <p class="intro-text">Something you’d like to do with new people.</p>
     {% endif %}

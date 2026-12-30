@@ -1,0 +1,43 @@
+{% extends 'nod/tab.html' %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'communities/communities.css' %}">{% endblock %}
+{% block account_header %}{% endblock %}
+{% block title %}Communities · Nod{% endblock %}
+{# Figma: "Discover · Communities" #}
+{% block content %}
+{% include 'nod/discover_tabs.html' with active='communities' %}
+<div class="community-list-heading">
+    <h2 class="section-title">Communities for you</h2>
+</div>
+<div class="card-list">
+    {% for community in communities %}
+    {# Community card — same look as the activity card (Figma "Discover · Communities"). #}
+    <article class="card community-card">
+        {% if community.tags.all %}<div class="card-top">
+            <p class="card-category">{{ community.tags.all|join:' · ' }}</p>
+        </div>{% endif %}
+        <h3 class="card-title"><a class="card-link" href="{% url 'communities:detail' community.pk %}">{{ community.name }}</a></h3>
+        <p class="card-meta">
+            {% if community.usual_location %}{{ community.usual_location }} · {% endif %}
+            {{ community.accepted_members.count }}{% if community.max_members %} of {{ community.max_members }}{% endif %} members
+        </p>
+        <p class="card-text">{{ community.description }}</p>
+    </article>
+    {% empty %}
+    {% if selected_tag %}
+    <div class="empty-state">
+        <img class="empty-state-smiley" src="{% static 'img/smiley.svg' %}" alt="" width="72" height="46">
+        <p class="empty-state-title">Nothing matches your filters</p>
+        <a class="btn btn--primary" href="{% url 'communities:list' %}">Clear filters</a>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <img class="empty-state-smiley" src="{% static 'img/smiley.svg' %}" alt="" width="72" height="46">
+        <p class="empty-state-text">No communities yet.</p>
+    </div>
+    {% endif %}
+    {% endfor %}
+</div>
+<a class="fab" href="{% url 'communities:create' %}"><img src="{% static 'img/plus.svg' %}" alt="" width="22"
+        height="22"><span class="visually-hidden">New community</span></a>
+{% endblock %}

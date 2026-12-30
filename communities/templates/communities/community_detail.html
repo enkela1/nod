@@ -1,0 +1,58 @@
+{% extends 'nod/base.html' %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'communities/communities.css' %}">{% endblock %}
+{% block title %}{{ community.name }} · Nod{% endblock %}
+{# Figma: "Community page", "Community page · member" and "Community page · admin" #}
+{% block account_header %}{% endblock %}
+{% block content %}
+{% include 'nod/detail_nav.html' with back_route='communities:list' back_label='Back to communities' %}
+{% for message in messages %}
+    <p class="notice" role="status">{{ message }}</p>
+{% endfor %}
+
+<header class="detail-header">
+    {% if community.tags.all %}<p class="card-category">{{ community.tags.all|join:' · ' }}</p>{% endif %}
+    <h1 class="detail-title">{{ community.name }}</h1>
+    <p class="detail-meta">{{ members|length }}{% if community.max_members %} of {{ community.max_members }}{% endif %} members{% if community.usual_location %} · Usually meets at: {{ community.usual_location }}{% endif %}</p>
+    {% if is_member %}<p><span class="tag tag--aqua">{% if user == community.created_by %}You’re the admin{% else %}You’re a member{% endif %}</span></p>{% endif %}
+</header>
+
+<section class="plan-card">
+    <h2 class="plan-card-label">About the community</h2>
+    <p class="plan-card-text">{{ community.description }}</p>
+</section>
+
+<h2 class="section-label">Upcoming activities</h2>
+<div class="card-list">
+{% for activity in community.activities.all %}
+    {% if not activity.is_past and not activity.is_cancelled %}
+        {% include 'activities/_activity_card.html' %}
+    {% endif %}
+{% empty %}<p class="muted">No activities yet.</p>{% endfor %}
+</div>
+{% if user == community.created_by and is_member %}<a class="btn btn--outline btn--block" href="{% url 'activities:create_for_community' community.pk %}">New activity</a>{% endif %}
+
+<h2 class="section-label">Members ({{ members|length }}{% if community.max_members %}/{{ community.max_members }}{% endif %})</h2>
+<ul class="people-list">
+    {% for member in members %}
+        {% with person=member.user.name|default:member.user.username %}
+        <li>
+            <span class="avatar avatar--small" aria-hidden="true">{{ person|first|upper }}</span>
+            {{ person }}
+            {% if member.role == "admin" %}<span class="muted">(admin)</span>{% endif %}
+        </li>
+        {% endwith %}
+    {% endfor %}
+</ul>
+
+<div class="detail-actions">
+{% if is_member %}
+    {% if community.chat %}<a class="btn btn--primary btn--block" href="{% url 'chat:chats_room' community.chat.pk %}">Open community chat</a>{% endif %}
+{% elif user.is_authenticated %}
+    <form action="{% url 'communities:join' community.pk %}" method="post">
+        {% csrf_token %}
+        <button class="btn btn--primary btn--block">Join community</button>
+    </form>
+{% endif %}
+</div>
+{% endblock %}

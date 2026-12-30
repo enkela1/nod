@@ -8,7 +8,7 @@ from .services import chats_for
 
 
 def _accessible_chat(user, id):
-    chat = get_object_or_404(Chat.objects.select_related('group', 'activity'), pk=id)
+    chat = get_object_or_404(Chat.objects.select_related('community', 'activity'), pk=id)
     if not chats_for(user).filter(pk=id).exists():
         raise PermissionDenied
     return chat

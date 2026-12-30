@@ -9,7 +9,7 @@ class ActivityParticipantInline(admin.TabularInline):
 
 @admin.register(Activity)
 class ActivityAdmin(admin.ModelAdmin):
-    list_display = ["title", "host", "group", "starts_at", "capacity", "join_mode", "status"]
+    list_display = ["title", "host", "community", "starts_at", "capacity", "join_mode", "status"]
     list_filter = ["status", "join_mode"]
     search_fields = ["title", "description", "area"]
     inlines = [ActivityParticipantInline]

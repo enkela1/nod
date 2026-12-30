@@ -2,7 +2,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from .models import Tag, TagLimit, TagType, User
-from groups.models import Group
+from communities.models import Community
 
 
 class ProfileTests(TestCase):
@@ -11,15 +11,15 @@ class ProfileTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn(reverse("accounts:login"), response.url)
 
-    def test_profile_shows_description_and_only_own_created_groups(self):
+    def test_profile_shows_description_and_only_own_created_communities(self):
         leo = User.objects.create_user(
             username="leo", email="leo@example.com", name="Leo",
             bio="Coffee and good company.", sunday_text="A walk by the river.",
             looking_for_text="New friends in town.",
         )
         other = User.objects.create_user(username="other", email="other@example.com")
-        group = Group.objects.create(name="Leo's coffee club", created_by=leo, description="Meet for coffee.")
-        Group.objects.create(name="Someone else's club", created_by=other, description="Another group.")
+        community = Community.objects.create(name="Leo's coffee club", created_by=leo, description="Meet for coffee.")
+        Community.objects.create(name="Someone else's club", created_by=other, description="Another community.")
         self.client.force_login(leo)
 
         response = self.client.get(reverse("accounts:profile"))
@@ -27,18 +27,18 @@ class ProfileTests(TestCase):
         self.assertContains(response, leo.bio)
         self.assertContains(response, leo.sunday_text)
         self.assertContains(response, leo.looking_for_text)
-        self.assertContains(response, reverse("groups:detail", args=[group.pk]))
-        self.assertQuerySetEqual(response.context["created_groups"], [group])
+        self.assertContains(response, reverse("communities:detail", args=[community.pk]))
+        self.assertQuerySetEqual(response.context["created_communities"], [community])
         self.assertNotContains(response, "Someone else")
 
-    def test_profile_handles_missing_description_and_groups(self):
+    def test_profile_handles_missing_description_and_communities(self):
         user = User.objects.create_user(username="new", email="new@example.com")
         self.client.force_login(user)
 
         response = self.client.get(reverse("accounts:profile"))
 
         self.assertContains(response, "You haven't added a profile description yet.")
-        self.assertContains(response, "You haven't created any groups yet.")
+        self.assertContains(response, "You haven't created any communities yet.")
 
 
 class AboutYouTests(TestCase):

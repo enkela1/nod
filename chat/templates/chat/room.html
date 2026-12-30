@@ -2,7 +2,7 @@
 {% load static %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'chat/chat.css' %}">{% endblock %}
 {% block title %}{{ chat }} · Nod{% endblock %}
-{# Figma: "Chat · after saying hi" and "Group chat · Isar Morning Runners" #}
+{# Figma: "Chat · after saying hi" and "Community chat · Isar Morning Runners" #}
 {% block screen_class %}screen--chat{% endblock %}
 {% block content %}
 {# Header: back arrow, avatar, title and details. #}
@@ -15,10 +15,10 @@
             <p class="chat-header-meta">{{ chat.activity.starts_at|date:'D j M, H:i' }} · {{ chat.activity.area }} · {{ chat.activity.going_count }} going</p>
         </div>
     {% else %}
-        <span class="avatar avatar--group" aria-hidden="true">{{ chat.group.name|first|upper }}</span>
+        <span class="avatar avatar--community" aria-hidden="true">{{ chat.community.name|first|upper }}</span>
         <div>
-            <h1 class="chat-header-title"><a href="{% url 'groups:detail' group_id=chat.group_id %}">{{ chat.group.name }}</a></h1>
-            <p class="chat-header-meta">{{ chat.group.accepted_members.count }} members</p>
+            <h1 class="chat-header-title"><a href="{% url 'communities:detail' community_id=chat.community_id %}">{{ chat.community.name }}</a></h1>
+            <p class="chat-header-meta">{{ chat.community.accepted_members.count }} members</p>
         </div>
     {% endif %}
 </header>
@@ -28,7 +28,7 @@
     {% if chat.activity_id %}
         <h2 class="pinned-plan-label">The plan</h2><p class="pinned-plan-text">{{ chat.activity.description }}</p>
     {% else %}
-        <h2 class="pinned-plan-label">About the group</h2><p class="pinned-plan-text">{{ chat.group.description }}</p>
+        <h2 class="pinned-plan-label">About the community</h2><p class="pinned-plan-text">{{ chat.community.description }}</p>
     {% endif %}
 </section>
 

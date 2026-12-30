@@ -39,7 +39,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'accounts', 
     'activities', 
-    'groups', 
+    'communities',
     'chat', 
     'ranking'
 ]
