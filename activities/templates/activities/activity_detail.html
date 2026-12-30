@@ -13,7 +13,7 @@
 <header class="detail-header">
     {% if activity.tags.all %}<p class="card-category">{{ activity.tags.all|join:' · ' }}</p>{% endif %}
     <h1 class="detail-title">{{ activity.title }}</h1>
-    <p class="detail-meta">{{ activity.starts_at|date:"D j M, H:i" }} · {{ activity.area }} · {{ activity.spots_left }} of {{ activity.capacity }} spots left</p>
+    <p class="detail-meta">{{ activity.starts_at|date:"D j M, H:i" }} – {{ activity.ends_at|date:"D j M, H:i" }} · {{ activity.area }}{% if not activity.hide_address or participation.status == 'accepted' %} · {{ activity.address }}{% endif %}</p>
     {% if activity.is_cancelled %}<p><span class="tag tag--danger">Cancelled</span></p>{% endif %}
     {% if is_host %}<p><span class="tag tag--aqua">You’re hosting · {{ activity.get_join_mode_display }}</span></p>{% endif %}
 </header>
@@ -25,7 +25,7 @@
 </section>
 
 <h2 class="section-label">Host</h2>
-{% with host_name=activity.host.name|default:activity.host.username %}
+{% with host_name=activity.host_names %}
 <div class="person-row">
     <span class="avatar" aria-hidden="true">{{ host_name|first|upper }}</span>
     <p>
@@ -36,14 +36,11 @@
 {% endwith %}
 
 <h2 class="section-label">Who's going</h2>
-<p class="muted">{{ activity.going_count }} of {{ activity.capacity }} spots taken · {{ activity.spots_left }} left</p>
+<p class="muted">{{ activity.going_count }} going · {% if activity.capacity == None %}Unlimited spots{% else %}{{ activity.spots_left }} of {{ activity.capacity }} spots left{% endif %}</p>
 <ul class="people-list">
-    {% with host_name=activity.host.name|default:activity.host.username %}
-    <li><span class="avatar avatar--small" aria-hidden="true">{{ host_name|first|upper }}</span> {{ host_name }} <span class="muted">(Host)</span></li>
-    {% endwith %}
     {% for p in going %}
-        {% with person=p.user.name|default:p.user.username %}
-        <li><span class="avatar avatar--small" aria-hidden="true">{{ person|first|upper }}</span> {{ person }}</li>
+        {% with person=p.user.name %}
+        <li><span class="avatar avatar--small" aria-hidden="true">{{ person|first|upper }}</span> {{ person }}{% if p.role == 'host' %} (Host){% endif %}</li>
         {% endwith %}
     {% endfor %}
 </ul>
@@ -53,7 +50,7 @@
     <h2 class="section-label">Requests</h2>
     {% for r in requests %}
         <div class="request-card">
-            <p><strong>{{ r.user.name|default:r.user.username }}</strong>{% if r.note %}: “{{ r.note }}”{% endif %}</p>
+            <p><strong>{{ r.user.name }}</strong>{% if r.note %}: “{{ r.note }}”{% endif %}</p>
             <form class="button-row" action="{% url 'activities:respond' activity.pk r.pk %}" method="post">
                 {% csrf_token %}
                 <button class="btn btn--primary btn--small" name="decision" value="accept">Accept</button>
@@ -77,7 +74,7 @@
     {% endif %}
 
 {% elif participation.status == "accepted" %}
-    <p class="status-line"><strong>You’re going ✓</strong> · {{ activity.going_count }} of {{ activity.capacity }} spots taken</p>
+    <p class="status-line"><strong>You’re going ✓</strong></p>
     {# Figma "Leave activity" #}
     <details class="confirm"><summary class="link link--danger">Leave activity</summary>
     <div class="confirm-box">
@@ -92,7 +89,7 @@
     {# Figma "Request sent" #}
     <div class="status-card">
         <img src="{% static 'img/smiley.svg' %}" alt="" width="44" height="28">
-        <p>Waiting for {{ activity.host.name|default:activity.host.username }}.</p>
+        <p>Waiting for {{ activity.host_names }}.</p>
     </div>
     <form action="{% url 'activities:cancel_request' activity.pk %}" method="post">
         {% csrf_token %}
@@ -108,7 +105,7 @@
         <a class="btn btn--primary btn--block" href="{% url 'communities:detail' activity.community.pk %}">Go to the community</a>
     {% endif %}
 
-{% elif activity.joins_straight_away %}
+{% elif joins_directly %}
     <form action="{% url 'activities:join' activity.pk %}" method="post">
         {% csrf_token %}
         <button class="btn btn--primary btn--block">Join</button>
@@ -118,7 +115,7 @@
     {# The dark button opens the note form — Figma "Ask to join · note". #}
     <details class="ask"><summary class="btn btn--primary btn--block">Ask to join</summary>
     <div class="confirm-box">
-        <h2 class="confirm-title">Ask {{ activity.host.name|default:activity.host.username }} to join</h2>
+        <h2 class="confirm-title">Ask {{ activity.host_names }} to join</h2>
         <form class="form" action="{% url 'activities:ask_to_join' activity.pk %}" method="post">
             {% csrf_token %}
             {% for field in ask_form %}{% include 'nod/_field.html' %}{% endfor %}

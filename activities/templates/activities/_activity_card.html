@@ -10,14 +10,14 @@ The whole card is clickable (the title link stretches over it, see .card-link in
     </div>
     <h3 class="card-title"><a class="card-link" href="{% url 'activities:detail' activity.pk %}">{{ activity.title }}</a></h3>
     <p class="card-meta">{{ activity.starts_at|date:"D j M, H:i" }} · {{ activity.area }}</p>
-    {% with host_name=activity.host.name|default:activity.host.username %}
+    {% with host_name=activity.host_names %}
     <div class="card-host">
         <span class="avatar" aria-hidden="true">{{ host_name|first|upper }}</span>
         <div class="card-host-text">
             <p class="card-host-name">{{ host_name }}</p>
-            {% if activity.community %}<p class="card-host-info">{{ activity.community.name }} · Members only</p>{% endif %}
+            {% if activity.community %}<p class="card-host-info">{{ activity.community.name }}</p>{% endif %}
         </div>
-        <p class="card-spots">{{ activity.going_count }} going<br>{{ activity.spots_left }} spot{{ activity.spots_left|pluralize }} left</p>
+        <p class="card-spots">{{ activity.going_count }} going<br>{% if activity.capacity == None %}Unlimited spots{% else %}{{ activity.spots_left }} spot{{ activity.spots_left|pluralize }} left{% endif %}</p>
     </div>
     {% endwith %}
 </article>

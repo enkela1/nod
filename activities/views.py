@@ -12,11 +12,13 @@ from .models import Activity, ActivityParticipant
 from ranking.services import rank_activities, update_activity_embedding
 
 Status = ActivityParticipant.Status
+Role = ActivityParticipant.Role
 
 
 def activity_list(request):
-    activities = Activity.upcoming().select_related("host", "community").prefetch_related("tags")
-    activities = activities.exclude(host=request.user)
+    activities = Activity.upcoming().select_related("community").prefetch_related("tags")
+    hosting = request.user.activity_participations.filter(role=Role.HOST, status=Status.ACCEPTED)
+    activities = activities.exclude(pk__in=hosting.values("activity_id"))
     tags = Tag.objects.filter(activities__in=activities).distinct().order_by("name")
 
     selected_tag = request.GET.get("tag")
@@ -44,10 +46,10 @@ def create(request, community_id=None):
         if form.is_valid():
             with transaction.atomic():
                 activity = form.save(commit=False)
-                activity.host = request.user
+                activity.created_by = request.user
                 activity.community = community
                 if community is not None:
-                    activity.join_mode = Activity.JoinMode.OPEN
+                    activity.join_mode = Activity.JoinMode.MEMBERS
                 activity.save()
                 form.save_m2m()
             messages.success(request, "Your activity is live.")
@@ -59,7 +61,7 @@ def create(request, community_id=None):
 
 
 def detail(request, activity_id):
-    activity = get_object_or_404(Activity.objects.select_related("host", "community"), pk=activity_id)
+    activity = get_object_or_404(Activity.objects.select_related("community"), pk=activity_id)
     participation = activity.participation_for(request.user)
     is_host = activity.is_host(request.user)
     return render(request, "activities/activity_detail.html", {
@@ -68,6 +70,7 @@ def detail(request, activity_id):
         "requests": activity.pending_requests().select_related("user") if is_host else [],
         "participation": participation,
         "is_host": is_host,
+        "joins_directly": activity.joins_directly(request.user),
         "blocked_reason": activity.why_cannot_join(request.user),
         "ask_form": AskToJoinForm(),
     })
@@ -77,7 +80,8 @@ def _set_participation(activity, user, status, note=""):
     ActivityParticipant.objects.update_or_create(
         activity=activity,
         user=user,
-        defaults={"status": status, "note": note, "responded_at": timezone.now() if status == Status.ACCEPTED else None},
+        defaults={"status": status, "note": note, "requested_at": timezone.now(),
+                  "responded_at": timezone.now() if status == Status.ACCEPTED else None},
     )
 
 
@@ -90,7 +94,7 @@ def join(request, activity_id):
         reason = activity.why_cannot_join(request.user)
         if reason:
             messages.error(request, reason)
-        elif not activity.joins_straight_away():
+        elif not activity.joins_directly(request.user):
             messages.error(request, "This activity needs a request. Use Ask to join.")
         else:
             _set_participation(activity, request.user, Status.ACCEPTED)
@@ -99,40 +103,42 @@ def join(request, activity_id):
 
 
 @require_POST
+@transaction.atomic
 def ask_to_join(request, activity_id):
     """'Ask to join': sends a request with an optional note; the host accepts or declines."""
-    activity = get_object_or_404(Activity, pk=activity_id)
+    activity = get_object_or_404(Activity.objects.select_for_update(), pk=activity_id)
     form = AskToJoinForm(request.POST)
     reason = activity.why_cannot_join(request.user)
     participation = activity.participation_for(request.user)
 
     if reason:
         messages.error(request, reason)
-    elif activity.joins_straight_away():
+    elif activity.joins_directly(request.user):
         messages.error(request, "No request needed here. Use Join.")
     elif participation and participation.status == Status.REQUESTED:
-        messages.info(request, f"You already asked. Waiting for {activity.host.name or activity.host.username}.")
+        messages.info(request, f"You already asked. Waiting for {activity.host_names()}.")
     elif participation and participation.status == Status.DECLINED:
         messages.error(request, "The host can't take you this time.")
     elif form.is_valid():
         _set_participation(activity, request.user, Status.REQUESTED, note=form.cleaned_data["note"])
-        messages.success(request, f"Request sent. Waiting for {activity.host.name or activity.host.username}.")
+        messages.success(request, f"Request sent. Waiting for {activity.host_names()}.")
     return redirect("activities:detail", activity_id=activity.pk)
 
 
 @require_POST
 def cancel_request(request, activity_id):
-    ActivityParticipant.objects.filter(
-        activity_id=activity_id, user=request.user, status=Status.REQUESTED
-    ).delete()
-    messages.info(request, "Request cancelled.")
+    updated = ActivityParticipant.objects.filter(
+        activity_id=activity_id, user=request.user, status=Status.REQUESTED, role=Role.PARTICIPANT
+    ).update(status=Status.WITHDRAWN)
+    if updated:
+        messages.info(request, "Request cancelled.")
     return redirect("activities:detail", activity_id=activity_id)
 
 
 @require_POST
 def leave(request, activity_id):
     updated = ActivityParticipant.objects.filter(
-        activity_id=activity_id, user=request.user, status=Status.ACCEPTED
+        activity_id=activity_id, user=request.user, status=Status.ACCEPTED, role=Role.PARTICIPANT
     ).update(status=Status.LEFT)
     if updated:
         messages.info(request, "You left the activity. Your spot is free for someone else.")
@@ -146,10 +152,10 @@ def respond(request, activity_id, participant_id):
         activity = get_object_or_404(Activity.objects.select_for_update(), pk=activity_id)
         if not activity.is_host(request.user):
             raise PermissionDenied("Only the host can answer requests.")
-        participant = get_object_or_404(
-            ActivityParticipant, pk=participant_id, activity=activity, status=Status.REQUESTED
-        )
-        name = participant.user.name or participant.user.username
+        if activity.is_cancelled():
+            raise PermissionDenied("This activity was cancelled.")
+        participant = get_object_or_404(activity.pending_requests().select_for_update(), pk=participant_id)
+        name = participant.user.name
         if request.POST.get("decision") == "accept":
             if activity.is_full():
                 messages.error(request, "Your activity is full.")
@@ -179,12 +185,12 @@ def cancel_activity(request, activity_id):
 
 def plans(request):
     """Simple version of the Plans tab: hosting, going and waiting for an answer."""
-    upcoming = Activity.upcoming().select_related("host", "community")
+    upcoming = Activity.upcoming()
     mine = ActivityParticipant.objects.filter(
         user=request.user, activity__in=upcoming
-    ).select_related("activity", "activity__host")
+    ).select_related("activity", "activity__community").order_by("activity__starts_at")
     return render(request, "activities/plans.html", {
-        "hosting": upcoming.filter(host=request.user),
-        "going": [p.activity for p in mine if p.status == Status.ACCEPTED],
-        "waiting": [p for p in mine if p.status == Status.REQUESTED],
+        "hosting": [p.activity for p in mine if p.role == Role.HOST and p.status == Status.ACCEPTED],
+        "going": [p.activity for p in mine if p.role == Role.PARTICIPANT and p.status == Status.ACCEPTED],
+        "waiting": [p for p in mine if p.role == Role.PARTICIPANT and p.status == Status.REQUESTED],
     })

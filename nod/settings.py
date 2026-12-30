@@ -41,7 +41,10 @@ INSTALLED_APPS = [
     'activities', 
     'communities',
     'chat', 
-    'ranking'
+    'ranking',
+    'friends',
+    'notifications',
+    'reports',
 ]
 
 AUTH_USER_MODEL = "accounts.User"
@@ -124,6 +127,8 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
 STATIC_URL = 'static/'
+MEDIA_ROOT = BASE_DIR / 'media'
+MEDIA_URL = '/media/'
 
 # Project-wide static files (the shared stylesheet static/css/base.css and the Figma icons in static/img/).
 # Without this, Django only looks for static files inside each app's own "static" folder.

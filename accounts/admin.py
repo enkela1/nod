@@ -1,19 +1,25 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 
-from .models import User, Tag, TagCategory, TagLimit
+from .models import User, Tag, TagCategory, TagLimit, ProfileAnswer
+
+admin.site.register(ProfileAnswer)
 
 
 @admin.register(User)
 class CustomUserAdmin(UserAdmin):
     # UserAdmin hashes passwords and shows a "change password" form,
-    fieldsets = UserAdmin.fieldsets + (
-        ("Profile", {"fields": ("name", "bio", "tags", "onboarding_progress")}),
+    fieldsets = (
+        (None, {"fields": ("email", "password")}),
+        ("Profile", {"fields": ("name", "bio", "photo", "city", "tags", "onboarding_progress")}),
+        *UserAdmin.fieldsets[2:],
     )
-    add_fieldsets = UserAdmin.add_fieldsets + (
-        ("Profile", {"fields": ("name", "email")}),
+    add_fieldsets = (
+        (None, {"fields": ("email", "name", "usable_password", "password1", "password2")}),
     )
-    list_display = ["username", "name", "email", "is_staff"]
+    list_display = ["name", "email", "is_staff"]
+    ordering = ["email"]
+    search_fields = ["name", "email"]
     filter_horizontal = ["groups", "user_permissions", "tags"]
 
 

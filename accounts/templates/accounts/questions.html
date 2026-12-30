@@ -1,8 +1,7 @@
 {% extends 'nod/base.html' %}
 {% load static %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'accounts/accounts.css' %}">{% endblock %}
-{% block title %}Two quick questions · Nod{% endblock %}
-{# Figma: "Two quick questions" (onboarding step 3) #}
+{% block title %}Choose a question · Nod{% endblock %}
 {% block content %}
 <div class="progress">
     <div class="progress-bars" aria-hidden="true"><span class="is-done"></span><span class="is-done"></span><span class="is-done"></span></div>
@@ -10,15 +9,18 @@
 </div>
 
 <header class="intro">
-    <h1 class="intro-title">Two quick questions</h1>
-    <p class="intro-text">Answer in your own words. The more you share, the better your recommendations.</p>
+    <h1 class="intro-title">Choose a question</h1>
+    <p class="intro-text">Answer at least one. You can answer more if you like.</p>
 </header>
 
 <form class="form" action="{% url 'accounts:onboarding_questions' %}" method="post">
     {% csrf_token %}
-    {% for field in form %}
-        {# Figma "Text area/Polished": bold question as label, big rounded text box. #}
+    {{ form.non_field_errors }}
+    {% for section, fields in form.sections %}
+        <h2 class="section-title">{{ section }}</h2>
+        {% for field in fields %}
         {% include 'nod/_field.html' with help='Up to 200 characters' extra_class='field--question' %}
+        {% endfor %}
     {% endfor %}
     <div class="form-footer">
         <button class="btn btn--primary btn--block">Finish</button>

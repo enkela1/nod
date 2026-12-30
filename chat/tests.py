@@ -1,3 +1,4 @@
+from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -11,13 +12,35 @@ from .models import Chat, Message
 
 class ActivityChatTests(TestCase):
     def setUp(self):
-        self.host = User.objects.create_user(username='host', email='host@example.com')
-        self.guest = User.objects.create_user(username='guest', email='guest@example.com')
-        self.activity = Activity.objects.create(host=self.host, title='Hiking',
+        self.host = User.objects.create_user(name='Host', email='host@example.com')
+        self.guest = User.objects.create_user(name='Guest', email='guest@example.com')
+        self.activity = Activity.objects.create(created_by=self.host, title='Hiking', address='Station',
+                                                ends_at=timezone.now() + timedelta(hours=25),
                                                 starts_at=timezone.now() + timedelta(days=1))
         self.room = reverse('chat:chats_room', args=[self.activity.chat.pk])
         self.send = reverse('chat:send_message', args=[self.activity.chat.pk])
         self.detail = reverse('activities:detail', args=[self.activity.pk])
+
+    def test_private_chat_order_and_constraints(self):
+        chat = Chat.objects.create(kind='private', user_a=self.guest, user_b=self.host)
+        chat.refresh_from_db()
+        self.assertEqual((chat.user_a_id, chat.user_b_id), (self.host.pk, self.guest.pk))
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Chat.objects.create(kind='private', user_a=self.host, user_b=self.guest)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Chat.objects.create(kind='activity')
+        self.host.delete()
+        chat.refresh_from_db()
+        self.assertIsNone(chat.user_a)
+        self.assertEqual(chat.user_b, self.guest)
+
+    def test_missing_sender_and_creator(self):
+        Message.objects.create(chat=self.activity.chat, sender=self.host, body='Hi')
+        self.activity.participants.create(user=self.guest, status='accepted')
+        self.host.delete()
+        self.client.force_login(self.guest)
+        self.assertContains(self.client.get(self.room), 'Deleted user')
+        self.assertContains(self.client.get(self.detail), 'Hiking')
 
     def assert_access(self, allowed):
         check = self.assertContains if allowed else self.assertNotContains
@@ -44,8 +67,9 @@ class ActivityChatTests(TestCase):
         self.assert_access(False)
 
     def test_community_member_gets_activity_chat_only_after_joining(self):
-        community = Community.objects.create(name='Walkers', created_by=self.host)
-        community_chat = Chat.objects.create(community=community)
+        community = Community.objects.create(name='Walkers', created_by=self.host, usual_location='Park')
+        community_chat = Chat.objects.create(community=community, kind='community')
+        self.activity.join_mode = Activity.JoinMode.MEMBERS
         self.activity.community = community
         self.activity.save()
         self.client.force_login(self.guest)

@@ -13,7 +13,7 @@
 <header class="intro">
     <h1 class="intro-title">{% if community %}New community activity{% else %}New activity{% endif %}</h1>
     {% if community %}
-        <p class="intro-text">For {{ community.name }}. Everyone can see it, only members can join.</p>
+        <p class="intro-text">For {{ community.name }}. Members join directly, others can ask to join.</p>
     {% else %}
         <p class="intro-text">Something you’d like to do with new people.</p>
     {% endif %}

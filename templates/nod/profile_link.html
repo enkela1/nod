@@ -1,5 +1,5 @@
 <a class="profile-link" href="{% url 'accounts:profile' %}" aria-label="My profile"{% if request.resolver_match.view_name == 'accounts:profile' %} aria-current="page"{% endif %}>
-    <span class="profile-link-avatar" aria-hidden="true">{{ user.name|default:user.username|first|upper }}</span>
-    <span class="profile-link-name">{{ user.name|default:user.username }}</span>
+    <span class="profile-link-avatar" aria-hidden="true">{{ user.name|first|upper }}</span>
+    <span class="profile-link-name">{{ user.name }}</span>
     <span class="profile-link-chevron" aria-hidden="true">›</span>
 </a>

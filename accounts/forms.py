@@ -6,7 +6,7 @@ from itertools import groupby
 from django.db import models
 from django.core.validators import RegexValidator
 from django.forms.models import ModelChoiceIterator
-from .models import Tag, TagLimit, TagType
+from .models import PROMPTS, Tag, TagLimit, TagType
 
 
 def eighteen_years_ago():
@@ -21,7 +21,6 @@ this_year = date.today().year
 
 class SignUpForm(forms.Form): 
     name = forms.CharField(label="Name", max_length=80)
-    username = forms.CharField(label="Username", max_length=150)
     birthdate = forms.DateField(validators=[MaxValueValidator(eighteen_years_ago, message="You need to be at least 18 years old to use this app")],widget=forms.SelectDateWidget(
         years=range(this_year - 18, this_year - 101, -1)
     ))
@@ -33,14 +32,6 @@ class SignUpForm(forms.Form):
         error_messages={'required': 'You must accept the terms to proceed.'}
     )
 
-    def clean_username(self):
-        username = self.cleaned_data["username"]
-        User = get_user_model()
-        username = User.normalize_username(username)
-        if User.objects.filter(username=username).exists():
-            raise forms.ValidationError("This username is already in use.")
-        return username
-
     def clean_email(self):
         User = get_user_model()
         email = User.objects.normalize_email(self.cleaned_data["email"])
@@ -50,7 +41,7 @@ class SignUpForm(forms.Form):
 
 
 class LoginForm(forms.Form): 
-    username = forms.CharField(label="Username", max_length=150)
+    email = forms.EmailField()
     password = forms.CharField(widget=forms.PasswordInput)
 
 
@@ -133,6 +124,20 @@ class AboutForm(forms.Form):
 
 
     
-class QuestionsForm(forms.Form): 
-    sunday_text = forms.CharField(label="A Sunday for me looks like...", max_length=200, widget=forms.Textarea, required=False)
-    looking_for_text = forms.CharField(label="Right now I'm looking for...", max_length=200,widget=forms.Textarea, required=False)
+class QuestionsForm(forms.Form):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.sections = []
+        for title, prompts in PROMPTS:
+            fields = []
+            for key, label in prompts:
+                self.fields[key] = forms.CharField(label=label, max_length=200, required=False,
+                                                   widget=forms.Textarea(attrs={"rows": 2}))
+                fields.append(self[key])
+            self.sections.append((title, fields))
+
+    def clean(self):
+        data = super().clean()
+        if not self.errors and not any(data.values()):
+            raise forms.ValidationError("Answer at least one question.")
+        return data

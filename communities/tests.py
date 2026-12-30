@@ -1,3 +1,4 @@
+from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
 
@@ -9,9 +10,9 @@ from .models import Community, CommunityMember
 class CommunityViewTests(TestCase):
 
     def setUp(self):
-        self.anna = User.objects.create_user(username="anna", email="anna@example.com", password="pw", name="Anna")
-        self.ben = User.objects.create_user(username="ben", email="ben@example.com", password="pw", name="Ben")
-        self.community = Community.objects.create(name="Bouldering", description="Climbing", created_by=self.anna)
+        self.anna = User.objects.create_user(email="anna@example.com", name="Anna")
+        self.ben = User.objects.create_user(email="ben@example.com", name="Ben")
+        self.community = Community.objects.create(name="Bouldering", description="Climbing", created_by=self.anna, usual_location="West")
         CommunityMember.objects.create(
             community=self.community,
             user=self.anna,
@@ -21,12 +22,38 @@ class CommunityViewTests(TestCase):
 
     def test_create_makes_creator_admin(self):
         self.client.force_login(self.ben)
-        response = self.client.post(reverse("communities:create"), {"name": "Jazz", "description": "Jam sessions"})
+        response = self.client.post(reverse("communities:create"), {
+            "name": "Jazz", "description": "Jam sessions", "usual_location": "West",
+            "tags": [Tag.objects.get(name="Music & concerts").pk],
+        })
 
         community = Community.objects.get(name="Jazz")
         self.assertRedirects(response, reverse("communities:detail", args=[community.pk]))
         self.assertEqual(community.created_by, self.ben)
         self.assertTrue(community.is_admin(self.ben))
+        self.assertEqual(community.join_mode, "open")
+
+    def test_rejoin_reuses_left_but_not_removed(self):
+        self.client.force_login(self.ben)
+        row = self.community.members.create(user=self.ben, status="removed")
+        url = reverse("communities:join", args=[self.community.pk])
+        self.client.post(url)
+        row.refresh_from_db()
+        self.assertEqual(row.status, "removed")
+        row.status = "left"
+        row.save()
+        self.client.post(url)
+        row.refresh_from_db()
+        self.assertEqual(row.status, "accepted")
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            self.community.members.create(user=self.ben)
+
+    def test_ask_refuses_direct_join(self):
+        self.community.join_mode = "ask"
+        self.community.save()
+        self.client.force_login(self.ben)
+        self.client.post(reverse("communities:join", args=[self.community.pk]))
+        self.assertFalse(self.community.members.filter(user=self.ben).exists())
 
     def test_create_requires_login(self):
         response = self.client.get(reverse("communities:create"))
@@ -54,7 +81,7 @@ class CommunityViewTests(TestCase):
         self.client.force_login(self.ben)
         sport = Tag.objects.create(name="sport", type="sport")
         self.community.tags.add(sport)
-        Community.objects.create(name="Book club", description="Reading", created_by=self.anna)
+        Community.objects.create(name="Book club", description="Reading", created_by=self.anna, usual_location="West")
         for community in Community.objects.all():
             update_community_embedding(community)
 
