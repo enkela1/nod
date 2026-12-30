@@ -100,6 +100,13 @@
     padding: 20px 16px;
 }
 
+.system-message {
+    text-align: center;
+    color: var(--color-text-secondary);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
 .message {
     display: flex;
     align-items: flex-end;

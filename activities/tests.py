@@ -9,6 +9,7 @@ from accounts.models import Tag, User
 from communities.models import Community, CommunityMember
 from ranking.services import update_activity_embedding
 from .models import Activity, ActivityParticipant, ActivityRating
+from .services import drop_community
 
 Status = ActivityParticipant.Status
 
@@ -24,6 +25,38 @@ class ActivityTests(TestCase):
             ends_at=timezone.now() + timedelta(days=2, hours=1), address="Bridge",
             starts_at=timezone.now() + timedelta(days=2), area="Maxvorstadt", capacity=3,
         )
+
+    def test_drop_community_preserves_participants_and_requests(self):
+        self.run.community = Community.objects.create(name='Runners', usual_location='Park')
+        self.run.join_mode = 'members'
+        self.run.save()
+        self.run.participants.create(user=self.lena, status=Status.ACCEPTED)
+        self.run.participants.create(user=self.tom, status=Status.REQUESTED, note='Hi!')
+        before = list(self.run.participants.values())
+        drop_community(self.run)
+        self.run.refresh_from_db()
+        self.assertIsNone(self.run.community_id)
+        self.assertEqual(self.run.join_mode, 'ask')
+        self.assertCountEqual(self.run.participants.values(), before)
+
+    def test_drop_community_keeps_other_join_modes(self):
+        club = Community.objects.create(name='Runners', usual_location='Park')
+        for mode in ('open', 'ask'):
+            with self.subTest(mode=mode):
+                self.run.community = club
+                self.run.join_mode = mode
+                self.run.save()
+                drop_community(self.run)
+                self.run.refresh_from_db()
+                self.assertIsNone(self.run.community_id)
+                self.assertEqual(self.run.join_mode, mode)
+
+    def test_drop_without_community_does_nothing(self):
+        self.run.join_mode = 'members'
+        self.run.save()
+        drop_community(self.run)
+        self.run.refresh_from_db()
+        self.assertEqual(self.run.join_mode, 'members')
 
     def ask(self, user, activity=None, note="Hi!"):
         self.client.force_login(user)

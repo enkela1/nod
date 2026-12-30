@@ -8,6 +8,7 @@ from accounts.models import User
 from activities.models import Activity, ActivityParticipant
 from communities.models import Community, CommunityMember
 from .models import Chat, Message
+from .services import create_chat_for, post_system_message
 
 
 class ActivityChatTests(TestCase):
@@ -20,6 +21,33 @@ class ActivityChatTests(TestCase):
         self.room = reverse('chat:chats_room', args=[self.activity.chat.pk])
         self.send = reverse('chat:send_message', args=[self.activity.chat.pk])
         self.detail = reverse('activities:detail', args=[self.activity.pk])
+
+    def test_system_message_in_existing_room(self):
+        post_system_message(self.activity, 'Meet at noon')
+        message = Message.objects.get(chat=self.activity.chat)
+        self.assertEqual(message.kind, 'system')
+        self.assertIsNone(message.sender)
+        self.client.force_login(self.host)
+        response = self.client.get(self.room)
+        self.assertContains(response, '<p class="system-message">Meet at noon</p>', html=True)
+        self.assertNotContains(response, 'bubble-name')
+        self.assertNotContains(response, 'Deleted user')
+
+    def test_system_message_recreates_missing_chat(self):
+        self.activity.chat.delete()
+        post_system_message(self.activity, 'New time')
+        chat = Chat.objects.get(activity=self.activity, kind='activity')
+        self.assertEqual(Message.objects.get(chat=chat).body, 'New time')
+
+    def test_chat_helper_preserves_community_calls(self):
+        community = Community.objects.create(name='Walkers', usual_location='Park')
+        chat = create_chat_for(community)
+        self.assertEqual(chat.kind, 'community')
+        self.assertEqual(create_chat_for(community=community), chat)
+        with self.assertRaises(ValueError):
+            create_chat_for(community, activity=self.activity)
+        with self.assertRaises(ValueError):
+            create_chat_for()
 
     def test_private_chat_order_and_constraints(self):
         chat = Chat.objects.create(kind='private', user_a=self.guest, user_b=self.host)
