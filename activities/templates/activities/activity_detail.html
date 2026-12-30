@@ -1,5 +1,6 @@
 {% extends 'nod/base.html' %}
 {% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'activities/activities.css' %}">{% endblock %}
 {% block title %}{{ activity.title }} · Nod{% endblock %}
 {# Figma: "Activity details", "Your activity · host", "Requests (inbox)", "Ask to join · note", "Request sent", "Joined · You’re in", "Leave activity", "Cancel activity" — the MVP shows them all on this one page. #}
 {% block account_header %}{% endblock %}

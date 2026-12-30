@@ -1,5 +1,6 @@
 {% extends 'nod/base.html' %}
 {% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'groups/groups.css' %}">{% endblock %}
 {% block title %}{{ group.name }} · Nod{% endblock %}
 {# Figma: "Group page", "Group page · member" and "Group page · admin" #}
 {% block account_header %}{% endblock %}

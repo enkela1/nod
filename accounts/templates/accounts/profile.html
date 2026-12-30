@@ -1,4 +1,6 @@
 {% extends 'nod/tab.html' %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'accounts/accounts.css' %}">{% endblock %}
 {% block account_header %}{% endblock %}
 {% block title %}My profile · Nod{% endblock %}
 {% block content %}

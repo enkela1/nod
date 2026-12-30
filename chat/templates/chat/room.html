@@ -1,5 +1,6 @@
 {% extends 'nod/base.html' %}
 {% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'chat/chat.css' %}">{% endblock %}
 {% block title %}{{ chat }} · Nod{% endblock %}
 {# Figma: "Chat · after saying hi" and "Group chat · Isar Morning Runners" #}
 {% block screen_class %}screen--chat{% endblock %}
