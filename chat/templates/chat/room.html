@@ -35,7 +35,9 @@
 {# Messages: other people on the left in white bubbles, your own on the right in dark bubbles. #}
 <div class="messages">
 {% for message in messages %}
-    {% if message.sender_id == user.id %}
+    {% if message.kind == 'system' %}
+    <p class="system-message">{{ message.body }}</p>
+    {% elif message.sender_id == user.id %}
     <div class="message message--me">
         <p class="bubble">{{ message.body }}</p>
         <small class="message-time">{{ message.created_at|date:'D j M, H:i' }}</small>
@@ -44,7 +46,7 @@
     <div class="message">
         <span class="avatar avatar--small" aria-hidden="true">{{ message.sender|default:'?'|stringformat:'s'|first|upper }}</span>
         <div>
-            <p class="bubble"><span class="bubble-name">{% if message.kind == 'system' %}System{% else %}{{ message.sender|default:'Deleted user' }}{% endif %}</span>{{ message.body }}</p>
+            <p class="bubble"><span class="bubble-name">{{ message.sender|default:'Deleted user' }}</span>{{ message.body }}</p>
             <small class="message-time">{{ message.created_at|date:'D j M, H:i' }}</small>
         </div>
     </div>
